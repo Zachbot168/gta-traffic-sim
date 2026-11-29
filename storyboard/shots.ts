@@ -9,6 +9,7 @@ import { cityChase, knowledgeCharts, none, resultCharts, STAGES, world, type Sta
 import type { ChartSpec, Series } from '../src/render/charts';
 import type { ChaseConfig } from '../src/sim/chase';
 import { numberCard, overpassDiagram, textCard } from './cards';
+import { densityExplainer, forkMapExplainer, lineOfSightExplainer, routeSearchExplainer } from './explainers';
 import type { Shot } from './types';
 
 const GREY = '#8a8a8a';
@@ -336,6 +337,16 @@ export const SHOTS: Shot[] = [
     speed: 2,
   },
   {
+    id: 'E1',
+    section: 'Loop 2: most cars have nowhere to be',
+    kind: 'card',
+    vo: "Here's that search on a tiny map. The numbers are how long each road is. Start at A. Each step, visit the cheapest dot you haven't visited yet, and write down the cost to reach its neighbors. When you reach B, trace back the way you came. My version also adds a straight line guess of the distance left, which keeps the search pointed at the goal. That's the A star part.",
+    onScreen: 'Explainer: a route search on a seven-dot map, one step at a time, with the running cost on every dot and the final route drawn thick.',
+    tag: 'My sim',
+    seconds: 31,
+    draw: routeSearchExplainer(),
+  },
+  {
     id: 'L2-05',
     section: 'Loop 2: most cars have nowhere to be',
     kind: 'sim',
@@ -391,6 +402,15 @@ export const SHOTS: Shot[] = [
     tag: 'Patent',
     events: [{ at: 2.5, run: (s) => void (s.overlays.coarse = true) }],
     cam: { from: { mode: 'point', fx: 0.5, fy: 0.5, zoom: 2.4 }, to: { mode: 'fit' }, start: 5, end: 10 },
+  },
+  {
+    id: 'E2',
+    section: "Loop 3: the patent's main trick",
+    kind: 'card',
+    vo: 'Building that fork map is simple. Take one road between two forks. Walk along it and add up the length of every piece. Then throw away the dots in the middle and keep a single link with the total. Six dots gone, and the road is exactly as long as it was.',
+    onScreen: 'Explainer: one road between two forks. The pieces are added up, the middle dots fade, and one link of the same length is left.',
+    tag: 'Patent',
+    draw: forkMapExplainer(),
   },
   {
     id: 'L3-03',
@@ -474,6 +494,15 @@ export const SHOTS: Shot[] = [
     warmup: 15,
   },
   {
+    id: 'E3',
+    section: 'Loop 4: the overpass bug',
+    kind: 'card',
+    vo: "Here's the counting, on one road. This road wants four cars. Right now it has two, so it's short by two, and the game adds two just out of view. Count again. Wants four, has four, so nothing spawns. Every road in the bubble does this, over and over.",
+    onScreen: 'Explainer: one road with a target of four cars. It has two, two are added, and on the recount it is full.',
+    tag: 'Patent',
+    draw: densityExplainer(),
+  },
+  {
     id: 'L4-02',
     section: 'Loop 4: the overpass bug',
     kind: 'card',
@@ -539,6 +568,15 @@ export const SHOTS: Shot[] = [
     vo: 'One star, one patrol car. This is roughly what GTA 5 shows you on the minimap. Every officer has a cone of vision, and buildings block it.',
     onScreen: 'A one-star chase. The patrol car and its vision cone, clipped by buildings.',
     tag: 'Modders',
+  },
+  {
+    id: 'E4',
+    section: 'Loop 5: how the police find you',
+    kind: 'card',
+    vo: "The test behind that cone is three questions. Is the car close enough? Is it inside the angle the officer is facing? And is there a clear straight line between them, with nothing in the way? Fail any one and you're invisible. Pass all three and you're seen.",
+    onScreen: 'Explainer: an officer, a cone and a building. The car stops in four places: too far, outside the angle, behind the building, and seen.',
+    tag: 'My sim',
+    draw: lineOfSightExplainer(),
   },
   {
     id: 'L5-02',

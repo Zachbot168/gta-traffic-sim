@@ -221,10 +221,11 @@ const started = Date.now();
 for (const shot of SHOTS) {
   const wanted = only.length ? only.includes(shot.id) : sections.indexOf(shot.section) % of === shard;
   // A shot that continues from the one before needs that one simulated even when it is not wanted.
-  const next = SHOTS[SHOTS.indexOf(shot) + 1];
-  const feedsNext = next?.kind === 'sim' && next.continues === true && (only.length ? only.includes(next.id) : wanted);
+  // Cards and charts in between do not disturb the world, so look past them.
+  const next = SHOTS.slice(SHOTS.indexOf(shot) + 1).find((s) => s.kind === 'sim' || s.kind === 'split');
+  const feedsNext = shot.kind === 'sim' && next?.kind === 'sim' && next.continues === true && (only.length ? only.includes(next.id) : wanted);
   if (!wanted && !feedsNext) {
-    if (shot.kind !== 'sim' || !shot.continues) carried = null;
+    if (shot.kind === 'split' || (shot.kind === 'sim' && !shot.continues)) carried = null;
     continue;
   }
   const seconds = duration(shot);
@@ -305,7 +306,6 @@ for (const shot of SHOTS) {
       return canvas;
     };
   } else if (shot.kind === 'chart') {
-    carried = null;
     const scale = shorts ? (W / 1080) * 1.8 : (H / 1080) * 2.3;
     render = (_frame, t) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -316,7 +316,6 @@ for (const shot of SHOTS) {
       return canvas;
     };
   } else {
-    carried = null;
     render = (_frame, t) => {
       shot.draw(ctx, t, W, H);
       return canvas;
