@@ -15,7 +15,7 @@ const GREY = '#8a8a8a';
 const stage = (key: string): Stage => STAGES.find((s) => s.key === key)!;
 
 /** A chase that is not one of the app's presets. The seed picks the traffic, and so how the chase plays out. */
-function chase(config: Partial<ChaseConfig>, zoom: number, seed: number): Stage {
+export function chase(config: Partial<ChaseConfig>, zoom: number, seed: number): Stage {
   return { ...stage('6b'), key: `chase-${seed}`, build: cityChase(config, zoom, seed) };
 }
 
@@ -106,8 +106,8 @@ const sweepChart: ChartSpec = {
 
 /** The matched pair at the heart of the video: the same two-star chase, hiding, against each kind of police. */
 const HIDE_SEED = 40;
-const hideFromSearchers = chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'search' }, 1.7, HIDE_SEED);
-const hideFromPsychics = chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'psychic' }, 1.7, HIDE_SEED);
+export const hideFromSearchers = chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'search' }, 1.7, HIDE_SEED);
+export const hideFromPsychics = chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'psychic' }, 1.7, HIDE_SEED);
 
 export const SHOTS: Shot[] = [
   // ------------------------------------------------------------------ hook

@@ -4,6 +4,7 @@
 //   npm run record -- L3-04 L6-02      just those shots
 //   npm run record -- --preview        quick half-size, 10 fps versions in out/preview
 //   npm run record -- --shard 0/2      every other section, to split the work across cores
+//   npm run record -- --shorts         the vertical 1080x1920 shorts, to recordings/shorts
 //
 // Needs ffmpeg on the PATH. The sim is seeded, so a shot renders the same every time.
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
@@ -15,8 +16,9 @@ import { ESCAPE_TIME } from '../src/sim/chase';
 import { drawChart, layoutCharts } from '../src/render/charts';
 import { fitCamera, type Camera } from '../src/render/render';
 import { MONO_FONT, MonoRenderer } from '../src/render/render-mono';
-import { SHOTS } from '../storyboard/shots';
-import { duration, type Cam, type CamMove, type SimShot } from '../storyboard/types';
+import { SHORTS } from '../storyboard/shorts';
+import { SHOTS as VIDEO_SHOTS } from '../storyboard/shots';
+import { duration, type Cam, type CamMove, type Shot, type SimShot } from '../storyboard/types';
 
 const args = process.argv.slice(2);
 const preview = args.includes('--preview');
@@ -24,11 +26,16 @@ const shardArg = args.includes('--shard') ? args[args.indexOf('--shard') + 1]! :
 const [shard, of] = shardArg.split('/').map(Number) as [number, number];
 const only = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--shard');
 
-const W = preview ? 960 : 1920;
-const H = preview ? 540 : 1080;
+const shorts = args.includes('--shorts');
+const SHOTS = shorts ? SHORTS : VIDEO_SHOTS;
+const scaleDown = preview ? 2 : 1;
+const W = (shorts ? 1080 : 1920) / scaleDown;
+const H = (shorts ? 1920 : 1080) / scaleDown;
 const FPS = preview ? 10 : 30;
 const DT = 1 / 30;
-const OUT = preview ? 'out/preview' : 'recordings';
+const OUT = (preview ? 'out/preview' : 'recordings') + (shorts ? '/shorts' : '');
+/** Text size unit: the same on-screen size in landscape and portrait. */
+const EM = shorts ? W * 0.034 : H * 0.03;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -112,7 +119,7 @@ class SimState {
 }
 
 function label(ctx: Ctx, lines: { text: string; color?: string }[], x: number, y: number, align: CanvasTextAlign = 'left'): void {
-  const px = Math.round(H * 0.03);
+  const px = Math.round(EM);
   ctx.font = `700 ${px}px ${MONO_FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
@@ -130,8 +137,9 @@ function label(ctx: Ctx, lines: { text: string; color?: string }[], x: number, y
 /** The small readout baked into a clip, so a shot reads without the app's panels. */
 function hud(ctx: Ctx, shot: SimShot, scene: Scene): void {
   const kind = shot.hud ?? (scene.chase ? 'chase' : scene.demo ? 'search' : 'none');
-  const x = W * 0.025;
-  const y = H * 0.04;
+  // In a vertical short the top of the frame belongs to the caption, so the readout sits lower.
+  const x = shorts ? W * 0.06 : W * 0.025;
+  const y = shorts ? H * 0.66 : H * 0.04;
   const n = (v: number) => Math.round(v).toLocaleString('en-US');
   if (kind === 'chase' && scene.chase) {
     const c = scene.chase;
@@ -156,6 +164,38 @@ function hud(ctx: Ctx, shot: SimShot, scene: Scene): void {
     const mode = scene.world.config.spawn === 'radial' ? 'COUNTING BY STRAIGHT-LINE DISTANCE' : 'COUNTING ALONG THE ROAD';
     label(ctx, [{ text: mode }, { text: `RECENT WRONG REFUSALS: ${wrong}`, color: wrong ? '#ff3b30' : '#ffffff' }], x, y);
   }
+}
+
+function wrapText(ctx: Ctx, text: string, maxWidth: number): string[] {
+  const rows: string[] = [];
+  let row = '';
+  for (const word of text.split(' ')) {
+    const next = row ? `${row} ${word}` : word;
+    if (row && ctx.measureText(next).width > maxWidth) {
+      rows.push(row);
+      row = word;
+    } else row = next;
+  }
+  if (row) rows.push(row);
+  return rows;
+}
+
+/** The burned-in caption, kept inside the area a phone's interface leaves clear. */
+function captions(ctx: Ctx, shot: Shot, t: number): void {
+  const live = shot.captions?.find((c) => t >= c.at && t < c.until);
+  if (!live) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const px = Math.round(EM * 1.75);
+  ctx.font = `700 ${px}px ${MONO_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const rows = wrapText(ctx, live.text, W * 0.84);
+  const top = H * 0.11;
+  const height = rows.length * px * 1.3 + px * 0.7;
+  ctx.fillStyle = 'rgba(0,0,0,0.86)';
+  ctx.fillRect(0, top - px * 0.45, W, height);
+  ctx.fillStyle = '#ffffff';
+  rows.forEach((row, i) => ctx.fillText(row, W / 2, top + i * px * 1.3));
 }
 
 async function encode(file: string, frames: number, render: (frame: number, t: number) => Canvas): Promise<void> {
@@ -214,7 +254,7 @@ for (const shot of SHOTS) {
       if (frame > 0) state.advance(speed / FPS, (shot.searchSpeed ?? 1) / FPS);
       if (wanted) {
         state.draw(ctx, W, H, state.camera(shot.cam, t, W, H));
-        hud(ctx, shot, state.scene);
+        if (t >= (shot.hudFrom ?? 0)) hud(ctx, shot, state.scene);
       }
       return canvas;
     };
@@ -225,28 +265,48 @@ for (const shot of SHOTS) {
     }
   } else if (shot.kind === 'split') {
     carried = null;
-    const half = createCanvas(W / 2, H);
+    // Side by side in landscape, stacked in a vertical short.
+    const hw = shorts ? W : W / 2;
+    const hh = shorts ? H / 2 : H;
+    const half = createCanvas(hw, hh);
     const hctx = half.getContext('2d') as unknown as Ctx;
     const sides = [shot.left, shot.right].map((side) => {
       const state = new SimState(stageOf(side.stage));
       state.advance(shot.warmup ?? 0, 0);
+      const hero = state.scene.world.hero;
+      if (hero) {
+        state.hx = hero.x;
+        state.hy = hero.y;
+      }
       return { state, label: side.label };
     });
     render = (frame) => {
       sides.forEach((side, i) => {
         if (frame > 0) side.state.advance((shot.speed ?? 1) / FPS, 0);
-        side.state.draw(hctx, W / 2, H, side.state.resolve({ mode: 'fit', margin: 60 }, W / 2, H));
+        side.state.draw(hctx, hw, hh, side.state.resolve(shot.cam ?? { mode: 'fit', margin: 60 }, hw, hh));
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(half as unknown as CanvasImageSource, i * (W / 2), 0);
-        label(ctx, [{ text: side.label }], i * (W / 2) + W / 4, H * 0.04, 'center');
+        const ox = shorts ? 0 : i * hw;
+        const oy = shorts ? i * hh : 0;
+        ctx.drawImage(half as unknown as CanvasImageSource, ox, oy);
+        const lines: { text: string; color?: string }[] = [{ text: side.label }];
+        const c = side.state.scene.chase;
+        if (c) {
+          if (c.outcome === 'escaped') lines.push({ text: 'ESCAPED' });
+          else if (c.outcome === 'caught') lines.push({ text: 'CAUGHT', color: '#ff3b30' });
+          else if (c.seen) lines.push({ text: 'SEEN', color: '#ff3b30' });
+          else lines.push({ text: `OUT OF SIGHT  ${c.hiddenFor.toFixed(0)}s of ${ESCAPE_TIME[c.config.stars]}s` });
+        }
+        // In a short the top caption covers the upper label, so both labels sit low in their half.
+        label(ctx, lines, ox + hw / 2, shorts ? oy + hh * (i === 0 ? 0.74 : 0.62) : H * 0.04, 'center');
       });
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(W / 2 - 1, 0, 2, H);
+      if (shorts) ctx.fillRect(0, H / 2 - 1, W, 2);
+      else ctx.fillRect(W / 2 - 1, 0, 2, H);
       return canvas;
     };
   } else if (shot.kind === 'chart') {
     carried = null;
-    const scale = (H / 1080) * 2.3;
+    const scale = shorts ? (W / 1080) * 1.8 : (H / 1080) * 2.3;
     render = (_frame, t) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#000000';
@@ -263,6 +323,14 @@ for (const shot of SHOTS) {
     };
   }
 
+  const base = render;
+  if (shot.captions) {
+    render = (frame, t) => {
+      const c = base(frame, t);
+      captions(ctx, shot, t);
+      return c;
+    };
+  }
   await encode(`${OUT}/${shot.id}.mp4`, frames, render);
   console.log(`${shot.id}  ${seconds}s  (${((Date.now() - started) / 1000).toFixed(0)}s elapsed)`);
 }

@@ -45,6 +45,14 @@ interface Base {
   tag?: Tag | Tag[];
   /** Clip length. Defaults to the time the line takes at a relaxed pace, plus a beat. */
   seconds?: number;
+  /** Text burned into the clip, for vertical shorts that have to work with the sound off. */
+  captions?: Caption[];
+}
+
+export interface Caption {
+  at: number;
+  until: number;
+  text: string;
 }
 
 export interface SimShot extends Base {
@@ -60,6 +68,8 @@ export interface SimShot extends Base {
   cam?: Cam | CamMove;
   overlays?: Partial<Overlays>;
   hud?: Hud;
+  /** Seconds into the clip before the readout appears. */
+  hudFrom?: number;
   /** Multiplies how fast a route search replays. */
   searchSpeed?: number;
   events?: SimEvent[];
@@ -69,6 +79,8 @@ export interface SplitShot extends Base {
   kind: 'split';
   left: { stage: string | Stage; label: string };
   right: { stage: string | Stage; label: string };
+  /** Camera for both sides. Defaults to fitting the whole map. */
+  cam?: Cam;
   warmup?: number;
   speed?: number;
 }
