@@ -57,9 +57,9 @@ type Ctx = CanvasRenderingContext2D;
 export type ChartStyle = 'color' | 'mono';
 
 /** In the monochrome style, series are told apart by dash pattern and marker shape instead of colour. */
-const MONO_DASHES: number[][] = [[], [7, 4], [2, 3], [9, 3, 2, 3], [14, 4]];
-type Marker = 'circle' | 'square' | 'triangle' | 'diamond' | 'cross';
-const MONO_MARKERS: Marker[] = ['circle', 'square', 'triangle', 'diamond', 'cross'];
+const MONO_DASHES: number[][] = [[], [7, 4], [2, 3], [9, 3, 2, 3], [14, 4], [3, 2, 9, 2]];
+type Marker = 'circle' | 'square' | 'triangle' | 'diamond' | 'cross' | 'bar';
+const MONO_MARKERS: Marker[] = ['circle', 'square', 'triangle', 'diamond', 'cross', 'bar'];
 
 function marker(ctx: Ctx, shape: Marker, x: number, y: number, r: number): void {
   ctx.beginPath();
@@ -76,6 +76,8 @@ function marker(ctx: Ctx, shape: Marker, x: number, y: number, r: number): void 
     ctx.lineTo(x, y + r * 1.25);
     ctx.lineTo(x - r * 1.25, y);
     ctx.closePath();
+  } else if (shape === 'bar') {
+    ctx.rect(x - r * 1.5, y - r * 0.6, r * 3, r * 1.2);
   } else {
     const w = r * 0.38;
     ctx.rect(x - r * 1.1, y - w, r * 2.2, w * 2);

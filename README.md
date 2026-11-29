@@ -111,3 +111,15 @@ Police who must search against police who always know where you are, 3,000 chase
 In psychic mode every unit always drives at the hero's true position, but the hide timer still runs on real line of sight. The police rules, speeds and timers are this project's own design, so these are results about this sim, not about any shipped game.
 
 Police speed sweep, 40 chases per point (`data/pace-sweep.csv`): with police top speed anywhere from 1.3x to 1.9x the limit (the hero drives at 1.6x), heading for the highway stays ahead of hiding at three and five stars. The ranking did not flip in that range.
+
+A third police mode, `heat`, is this project's reading of two changes Rockstar has described for GTA VI: officers search a designated area, and they know which car the player is driving. Here the hide timer only ends a chase once the car is out of the search area (or the area has gone cold after three timers), and a driver who switches cars unseen is only recognised by an officer within 25 m. The sizes and timings are invented. 3,600 chases, 120 per point:
+
+| Stars | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Highway | 100% | 100% | 92% | 47% | 39% |
+| Hide | 43% | 24% | 5% | 0% | 0% |
+| Hide, timer only (the `search` mode above) | 96% | 61% | 23% | 0% | 0% |
+| Break line of sight, then switch cars | 82% | 80% | 48% | 3% | 1% |
+
+The plans that keep moving score the same as in `search` mode, because they leave the search area anyway.
+

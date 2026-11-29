@@ -5,7 +5,7 @@
  *
  * Same inputs as the colour renderer, so the two can be swapped at any time.
  */
-import { VISION_HALF_ANGLE, VISION_RANGE, type Chase } from '../sim/chase';
+import { HEAT_RADIUS, VISION_HALF_ANGLE, VISION_RANGE, type Chase } from '../sim/chase';
 import type { CoarseGraph } from '../sim/coarse';
 import { ROAD_SPECS, type RoadClass } from '../sim/graph';
 import type { CityMap } from '../sim/mapgen';
@@ -271,7 +271,8 @@ export class MonoRenderer {
       }
       if (special) {
         const lift = tiny ? 9 * px : type.length * 0.5 + 9 * px;
-        text(v.kind === 'hero' ? '@' : 'P', v.x, v.y - lift, v.kind === 'hero' ? 22 : 14, WHITE, 'center', true);
+        // A switched car is drawn as a different glyph: it is not the car the police are looking for.
+        text(v.kind === 'hero' ? ((world.chase as Chase | null)?.swapped ? '&' : '@') : 'P', v.x, v.y - lift, v.kind === 'hero' ? 22 : 14, WHITE, 'center', true);
       }
     }
   }
@@ -360,6 +361,19 @@ export class MonoRenderer {
         ctx.lineWidth = line;
         ctx.stroke();
       }
+    }
+
+    if (live && chase.config.knowledge === 'heat' && !chase.seen) {
+      // The area the police are searching: getting out of it is what ends the chase.
+      const lk = chase.lastKnown;
+      ctx.strokeStyle = MID;
+      ctx.lineWidth = line * 1.5;
+      ctx.setLineDash([14 * px, 10 * px]);
+      ctx.beginPath();
+      ctx.arc(lk.x, lk.y, HEAT_RADIUS[chase.config.stars]!, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      text('SEARCH AREA', lk.x, lk.y - HEAT_RADIUS[chase.config.stars]! - 8 * px, 12, MID, 'center', true);
     }
 
     if (live && !chase.knows) {

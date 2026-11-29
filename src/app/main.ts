@@ -6,7 +6,7 @@
 import { drawChart, layoutCharts, type HitPoint } from '../render/charts';
 import { fitCamera, Renderer, type Camera, type Overlays } from '../render/render';
 import { MonoRenderer } from '../render/render-mono';
-import { Chase, COP_LABELS, COP_STRATEGIES, ESCAPE_TIME, FLEE_LABELS, FLEE_STRATEGIES, type ChaseConfig, type FleeStrategy } from '../sim/chase';
+import { Chase, COP_LABELS, COP_STRATEGIES, ESCAPE_TIME, FLEE_LABELS, HEAT_FLEE_STRATEGIES, KNOWLEDGE, type ChaseConfig, type FleeStrategy } from '../sim/chase';
 import { Rng } from '../sim/rng';
 import type { RoutingMode } from '../sim/world';
 import { buildScene, makeDemo, STAGES, type Scene } from './stages';
@@ -202,7 +202,8 @@ function chaseRows(chase: Chase, row: (label: string, value: string, cls?: strin
   row('Police units', `${chase.cops.length}${extras.length ? ` + ${extras.join(' + ')}` : ''}`);
   row('Escape plan', FLEE_LABELS[chase.config.flee]);
   row('Police tactic', COP_LABELS[chase.config.cops]);
-  row('Police know', chase.config.knowledge === 'psychic' ? 'where you are, always' : 'only what they see', chase.config.knowledge === 'psychic' ? 'hot' : undefined);
+  const knows = { search: 'only what they see', psychic: 'where you are, always', heat: chase.swapped ? 'your old car (you switched)' : 'your car, and a search area' }[chase.config.knowledge];
+  row('Police know', knows, chase.config.knowledge === 'psychic' ? 'hot' : undefined);
 }
 
 /** Start a fresh chase on the current scene, clearing away any previous one. */
@@ -311,7 +312,7 @@ const controls: Control[] = [
     key: 'K',
     run: () => {
       if (!scene.chase) return;
-      const order: FleeStrategy[] = [...FLEE_STRATEGIES, 'manual'];
+      const order: FleeStrategy[] = [...HEAT_FLEE_STRATEGIES, 'manual'];
       scene.chase.config.flee = order[(order.indexOf(scene.chase.config.flee) + 1) % order.length]!;
       scene.chase.input.turn = 0;
       scene.chase.input.brake = false;
@@ -326,12 +327,12 @@ const controls: Control[] = [
     },
   },
   {
-    label: () => (scene.chase?.config.knowledge === 'psychic' ? 'Police: psychic' : 'Police: must search'),
+    label: () => ({ search: 'Police: must search', psychic: 'Police: psychic', heat: 'Police: area + car' })[scene.chase?.config.knowledge ?? 'search'],
     key: 'J',
-    on: () => scene.chase?.config.knowledge === 'psychic',
+    on: () => scene.chase !== null && scene.chase !== undefined && scene.chase.config.knowledge !== 'search',
     run: () => {
       if (!scene.chase) return;
-      scene.chase.config.knowledge = scene.chase.config.knowledge === 'psychic' ? 'search' : 'psychic';
+      scene.chase.config.knowledge = KNOWLEDGE[(KNOWLEDGE.indexOf(scene.chase.config.knowledge) + 1) % KNOWLEDGE.length]!;
     },
   },
   { label: () => 'New route', key: 'R', run: () => newDemo() },

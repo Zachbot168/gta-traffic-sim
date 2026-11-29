@@ -8,7 +8,7 @@
 // Every configuration is run from the same set of seeded starting points, so strategies
 // are compared on identical situations.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { Chase, COP_STRATEGIES, FLEE_STRATEGIES, KNOWLEDGE, type CopStrategy, type FleeStrategy, type Knowledge } from '../src/sim/chase';
+import { Chase, COP_STRATEGIES, FLEE_STRATEGIES, HEAT_FLEE_STRATEGIES, KNOWLEDGE, type CopStrategy, type FleeStrategy, type Knowledge } from '../src/sim/chase';
 import { generateCity } from '../src/sim/mapgen';
 import { Occlusion } from '../src/sim/occlusion';
 import { Rng } from '../src/sim/rng';
@@ -39,7 +39,7 @@ function run(): void {
   let index = 0;
   for (const knowledge of kinds)
   for (let stars = 1; stars <= 5; stars++) {
-    for (const flee of FLEE_STRATEGIES) {
+    for (const flee of knowledge === 'heat' ? HEAT_FLEE_STRATEGIES : FLEE_STRATEGIES) {
       for (const cops of COP_STRATEGIES) {
         if (index++ % of !== shard) continue;
         for (let seed = 1; seed <= perConfig; seed++) {
@@ -91,10 +91,11 @@ function merge(): void {
   const rate = (c: Cell) => (c.n ? Math.round((1000 * c.escaped) / c.n) / 10 : 0);
   const five = [1, 2, 3, 4, 5];
   const summarise = (kind: Knowledge) => {
+    const plans = kind === 'heat' ? HEAT_FLEE_STRATEGIES : FLEE_STRATEGIES;
     const byFlee: Record<string, Cell[]> = {};
     const byCops: Record<string, Cell[]> = {};
     const overall: Cell[] = [0, 1, 2, 3, 4, 5].map(cell);
-    for (const f of FLEE_STRATEGIES) byFlee[f] = [0, 1, 2, 3, 4, 5].map(cell);
+    for (const f of plans) byFlee[f] = [0, 1, 2, 3, 4, 5].map(cell);
     for (const c of COP_STRATEGIES) byCops[c] = [0, 1, 2, 3, 4, 5].map(cell);
     let n = 0;
     for (const row of rows) {
@@ -107,7 +108,7 @@ function merge(): void {
     }
     return {
       chases: n,
-      escapeRateByFlee: Object.fromEntries(FLEE_STRATEGIES.map((f) => [f, five.map((s) => rate(byFlee[f]![s]!))])),
+      escapeRateByFlee: Object.fromEntries(plans.map((f) => [f, five.map((s) => rate(byFlee[f]![s]!))])),
       escapeRateByCops: Object.fromEntries(COP_STRATEGIES.map((c) => [c, five.map((s) => rate(byCops[c]![s]!))])),
       escapeRate: five.map((s) => rate(overall[s]!)),
       meanEscapeSeconds: five.map((s) => (overall[s]!.escaped ? Math.round((10 * overall[s]!.escapeSeconds) / overall[s]!.escaped) / 10 : null)),
@@ -116,8 +117,9 @@ function merge(): void {
   };
   const search = summarise('search');
   const psychic = summarise('psychic');
+  const heat = summarise('heat');
   // The top-level fields are the police-have-to-search results, which is the main experiment.
-  const summary = { ...search, chases: rows.length, stars: five, searchChases: search.chases, psychic };
+  const summary = { ...search, chases: rows.length, stars: five, searchChases: search.chases, psychic, heat };
   writeFileSync('src/app/chase-results.json', JSON.stringify(summary, null, 2) + '\n');
   console.log(`${rows.length} chases merged`);
   console.log('escape rate % by stars 1..5');

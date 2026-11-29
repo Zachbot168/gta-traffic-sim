@@ -73,7 +73,7 @@ describe('browser front end', { timeout: 240_000 }, () => {
     expect(hudText()).toContain('Wanted');
     expect(hudText()).toMatch(/IN SIGHT|hidden|ESCAPED|CAUGHT/);
     // Manual driving: arrow keys steer instead of changing stage.
-    for (let i = 0; i < 3; i++) press('k'); // weave -> hide -> run -> manual
+    for (let i = 0; i < 4; i++) press('k'); // weave -> hide -> run -> swap -> manual
     runFrames(8);
     expect(hudText()).toContain('Manual driving');
     press('ArrowLeft');

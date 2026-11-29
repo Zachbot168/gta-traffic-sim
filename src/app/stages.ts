@@ -3,7 +3,7 @@
  * and says how to frame it, so any shot can be recalled and replays identically.
  * No DOM in here; the headless frame renderer uses the same presets.
  */
-import { Chase, COP_LABELS, COP_STRATEGIES, FLEE_LABELS, FLEE_STRATEGIES, KNOWLEDGE_LABELS, type ChaseConfig } from '../sim/chase';
+import { Chase, COP_LABELS, COP_STRATEGIES, FLEE_LABELS, FLEE_STRATEGIES, HEAT_FLEE_STRATEGIES, KNOWLEDGE_LABELS, type ChaseConfig } from '../sim/chase';
 import { generateCity, type CityMap, type Scale } from '../sim/mapgen';
 import { CAR_SPECS, evalCurve, PERFORMANCE } from '../sim/perf';
 import { Rng } from '../sim/rng';
@@ -328,6 +328,25 @@ export const STAGES: Stage[] = [
       return { world: w, overlays: none, framing: { kind: 'fit' }, demo: null, demoRate: 0, charts: knowledgeCharts() };
     },
   },
+  {
+    key: '6h',
+    chapter: '6. Five stars',
+    title: 'Search area and car description',
+    caption: 'Our reading of two changes Rockstar described for GTA VI. Police search a marked area and know your car. Here the driver parks out of sight, switches cars (the & glyph), and drives off.',
+    scale: 'city',
+    build: cityChase({ stars: 2, flee: 'swap', cops: 'chase', knowledge: 'heat' }, 1.6, 40),
+  },
+  {
+    key: '6i',
+    chapter: '6. Five stars',
+    title: 'Does switching cars beat running?',
+    caption: 'Six escape plans against police who search an area and know your car.',
+    scale: 'city',
+    build: (map) => {
+      const w = world(map);
+      return { world: w, overlays: none, framing: { kind: 'fit' }, demo: null, demoRate: 0, charts: heatCharts() };
+    },
+  },
 ];
 
 /** A chase in the city. A different seed gives different traffic, and so a different chase. */
@@ -411,6 +430,39 @@ export function resultCharts(): ChartSpec[] {
       title: 'Which police tactic works?',
       subtitle: `${chaseResults.samplesPerPoint.byCops} chases per point. Lower is better for the police.`,
       series: COP_STRATEGIES.map((c, i) => ({ label: COP_LABELS[c], color: SERIES_COLORS[i]!, line: points(cops[c]!) })),
+    },
+  ];
+}
+
+export function heatCharts(): ChartSpec[] {
+  const base = {
+    xLabel: 'Wanted level (stars)',
+    yLabel: 'Chases escaped',
+    xRange: [0.7, 5.3] as [number, number],
+    yRange: [0, 100] as [number, number],
+    xTicks: [1, 2, 3, 4, 5],
+    yTicks: [0, 25, 50, 75, 100],
+    yFormat: pct,
+  };
+  const points = (rates: number[]): [number, number][] => rates.map((r, i) => [i + 1, r]);
+  const heat = chaseResults.heat;
+  const flee = heat.escapeRateByFlee as Record<string, number[]>;
+  const searchFlee = chaseResults.escapeRateByFlee as Record<string, number[]>;
+  return [
+    {
+      ...base,
+      title: 'Six plans against a search area and a car description',
+      subtitle: `${heat.samplesPerPoint.byFlee} chases per point.`,
+      series: HEAT_FLEE_STRATEGIES.map((f, i) => ({ label: FLEE_LABELS[f], color: SERIES_COLORS[i % SERIES_COLORS.length]!, line: points(flee[f]!) })),
+    },
+    {
+      ...base,
+      title: 'Hiding, before and after the search area',
+      subtitle: 'Break line of sight, then park.',
+      series: [
+        { label: 'Timer only', color: SERIES_COLORS[0]!, line: points(searchFlee.hide!) },
+        { label: 'Timer plus search area', color: SERIES_COLORS[1]!, line: points(flee.hide!) },
+      ],
     },
   ];
 }

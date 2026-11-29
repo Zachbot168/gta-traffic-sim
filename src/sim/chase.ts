@@ -11,22 +11,31 @@ import type { Rng } from './rng';
 import { angleDiff, type ChaseHook, type Vehicle, type World } from './world';
 
 /** How the hero tries to get away. */
-export type FleeStrategy = 'straight' | 'highway' | 'weave' | 'hide' | 'run' | 'manual';
+export type FleeStrategy = 'straight' | 'highway' | 'weave' | 'hide' | 'run' | 'swap' | 'manual';
 /** How the police try to stop them. */
 export type CopStrategy = 'chase' | 'intercept' | 'roadblock';
 
 export const FLEE_STRATEGIES: FleeStrategy[] = ['straight', 'highway', 'weave', 'hide', 'run'];
+/** Switching cars only means something when the police are working from a description. */
+export const HEAT_FLEE_STRATEGIES: FleeStrategy[] = [...FLEE_STRATEGIES, 'swap'];
 export const COP_STRATEGIES: CopStrategy[] = ['chase', 'intercept', 'roadblock'];
 /**
  * What the police know. 'search': only what an officer can see, so they have to hunt
  * around the last known position. 'psychic': every unit always knows where the hero is,
  * even though the hide timer still runs on real line of sight.
+ *
+ * 'heat' is our reading of two things Rockstar has described for GTA VI: police search a
+ * designated area, and they work from a description of the car. Here that means the hide
+ * timer only clears the chase once the hero is out of the search area, or the area has
+ * gone cold, or the hero has switched to a car the police do not have a description of.
+ * Officers only recognise a switched car from close up. The sizes and timings are ours.
  */
-export type Knowledge = 'search' | 'psychic';
-export const KNOWLEDGE: Knowledge[] = ['search', 'psychic'];
+export type Knowledge = 'search' | 'psychic' | 'heat';
+export const KNOWLEDGE: Knowledge[] = ['search', 'psychic', 'heat'];
 export const KNOWLEDGE_LABELS: Record<Knowledge, string> = {
   search: 'Police must search',
   psychic: 'Psychic police',
+  heat: 'Search area and car description',
 };
 
 export const FLEE_LABELS: Record<FleeStrategy, string> = {
@@ -35,6 +44,7 @@ export const FLEE_LABELS: Record<FleeStrategy, string> = {
   weave: 'Turn at every junction',
   hide: 'Break line of sight, then hide',
   run: 'Break line of sight, then keep moving',
+  swap: 'Break line of sight, then switch cars',
   manual: 'Manual driving',
 };
 export const COP_LABELS: Record<CopStrategy, string> = {
@@ -51,6 +61,14 @@ export const ESCAPE_TIME = [0, 10, 15, 22, 30, 40];
 export const DAMAGE = [0, 0, 1.5, 2.5, 3.5, 4.5];
 export const ROADBLOCKS = [0, 0, 0, 1, 2, 3];
 export const HELI_FROM_STARS = 4;
+/** Radius of the search area around the last place the hero was seen, in heat mode. */
+export const HEAT_RADIUS = [0, 140, 180, 230, 290, 360];
+/** The search area goes cold after this many hide timers with no sighting. */
+export const HEAT_COOLDOWN = 3;
+/** Seconds stopped and unseen that it takes to switch cars. */
+export const SWAP_TIME = 6;
+/** How close an officer has to be to recognise the driver of a car they have no description of. */
+export const RECOGNISE_RANGE = 25;
 
 export const VISION_RANGE = 95;
 export const VISION_HALF_ANGLE = 0.65;
@@ -101,6 +119,10 @@ export class Chase implements ChaseHook {
   /** Is any officer looking at the hero right now? */
   seen = true;
   hiddenFor = 0;
+  /** Heat mode: the hero is in a car the police have no description of. */
+  swapped = false;
+  /** Seconds spent on the car switch in progress. */
+  swapFor = 0;
   health = 100;
   lastKnown: { x: number; y: number; node: number };
   readonly copState = new Map<number, CopState>();
@@ -168,6 +190,13 @@ export class Chase implements ChaseHook {
     this.state(cop);
   }
 
+  /** Heat mode: is the hero still inside the area the police are searching? */
+  get inHeatZone(): boolean {
+    const hero = this.world.hero;
+    if (!hero) return false;
+    return Math.hypot(hero.x - this.lastKnown.x, hero.y - this.lastKnown.y) < HEAT_RADIUS[this.config.stars]!;
+  }
+
   /** Do the police know where the hero is right now? */
   get knows(): boolean {
     return this.seen || this.config.knowledge === 'psychic';
@@ -198,6 +227,7 @@ export class Chase implements ChaseHook {
 
     // --- Who can see the hero?
     let seen = false;
+    let seenClose = false;
     let shooters = 0;
     let nearest = Infinity;
     for (const cop of cops) {
@@ -208,6 +238,7 @@ export class Chase implements ChaseHook {
       st.sees = inCone && this.occlusion.visible(cop.x, cop.y, hero.x, hero.y);
       if (st.sees) {
         seen = true;
+        if (d < RECOGNISE_RANGE) seenClose = true;
         if (d < SHOOT_RANGE) shooters++;
       }
     }
@@ -217,11 +248,26 @@ export class Chase implements ChaseHook {
       rb.sees = d < 55 && this.occlusion.visible(rb.x, rb.y, hero.x, hero.y);
       if (rb.sees) {
         seen = true;
+        if (d < RECOGNISE_RANGE) seenClose = true;
         if (d < SHOOT_RANGE) shooters += 2;
       }
     }
     this.updateHeli(dt, hero);
     if (this.heli?.sees) seen = true;
+
+    const heat = this.config.knowledge === 'heat';
+    if (heat && this.swapped) {
+      // They are looking for a different car. Only an officer close enough to see the driver knows better.
+      if (seenClose) {
+        // Recognised: this car is known now, and the chase is back on.
+        this.swapped = false;
+        hero.pace = HERO_PACE;
+        hero.emergency = true;
+      } else {
+        seen = false;
+        shooters = 0;
+      }
+    }
 
     this.seen = seen;
     if (seen) {
@@ -235,7 +281,12 @@ export class Chase implements ChaseHook {
     this.health -= DAMAGE[stars]! * Math.min(shooters, 4) * dt;
     this.pinnedFor = hero.v < 1.5 && nearest < PIN_RANGE ? this.pinnedFor + dt : Math.max(0, this.pinnedFor - dt);
     if (this.health <= 0 || this.pinnedFor >= PIN_TIME) return this.finish('caught');
-    if (this.hiddenFor >= ESCAPE_TIME[stars]!) return this.finish('escaped');
+    if (heat) {
+      // Waiting out the timer is not enough inside the search area, unless the area has gone cold.
+      const waited = this.hiddenFor >= ESCAPE_TIME[stars]!;
+      const cold = this.hiddenFor >= ESCAPE_TIME[stars]! * HEAT_COOLDOWN;
+      if (cold || (waited && (this.swapped || !this.inHeatZone))) return this.finish('escaped');
+    } else if (this.hiddenFor >= ESCAPE_TIME[stars]!) return this.finish('escaped');
     if (this.elapsed >= this.config.timeLimit) return this.finish('timeout');
 
     // --- Dispatch.
@@ -249,7 +300,18 @@ export class Chase implements ChaseHook {
     // --- The hero's own state.
     if (this.config.flee === 'manual') hero.halt = this.input.brake;
     else if (this.config.flee === 'hide') hero.halt = !seen && this.hiddenFor > 4;
-    else hero.halt = false;
+    else if (this.config.flee === 'swap' && !this.swapped) {
+      // Park out of sight, switch cars, then drive off like anyone else.
+      hero.halt = !seen && this.hiddenFor > 4;
+      this.swapFor = hero.halt && hero.v < 0.5 ? this.swapFor + dt : 0;
+      if (this.swapFor >= SWAP_TIME) {
+        this.swapped = true;
+        this.swapFor = 0;
+        hero.halt = false;
+        hero.pace = 1;
+        hero.emergency = false;
+      }
+    } else hero.halt = false;
     this.escapeRoadblock(dt, hero);
   }
 

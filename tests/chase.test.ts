@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Chase, ESCAPE_TIME, UNITS, type ChaseConfig } from '../src/sim/chase';
+import { Chase, ESCAPE_TIME, UNITS, type ChaseConfig, HEAT_COOLDOWN } from '../src/sim/chase';
 import { generateCity } from '../src/sim/mapgen';
 import { Occlusion } from '../src/sim/occlusion';
 import { World } from '../src/sim/world';
@@ -136,5 +136,42 @@ describe('what the police know', () => {
     const b = finish({ stars: 3, flee: 'highway', cops: 'chase', knowledge: 'psychic' }, 5);
     expect(a.chase.outcome).toBe(b.chase.outcome);
     expect(a.chase.elapsed).toBe(b.chase.elapsed);
+  });
+});
+
+describe('search area and car description', () => {
+  it('does not let the hide timer alone end a chase inside the search area', () => {
+    for (const seed of [3, 7, 11]) {
+      const run = chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'heat' }, seed);
+      const c = run.chase;
+      while (c.outcome === 'running') {
+        const wasInZone = c.inHeatZone;
+        const hidden = c.hiddenFor;
+        run.world.step(DT);
+        if ((c.outcome as string) === 'escaped') {
+          // Either the hero got out of the area, or the area went cold.
+          expect(!wasInZone || hidden >= ESCAPE_TIME[2]! * HEAT_COOLDOWN - 1).toBe(true);
+        }
+      }
+    }
+  }, 240_000);
+
+  it('lets a driver switch cars once parked out of sight', () => {
+    let switched = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const run = chase({ stars: 2, flee: 'swap', cops: 'chase', knowledge: 'heat' }, seed);
+      let everSwapped = false;
+      while (run.chase.outcome === 'running') {
+        run.world.step(DT);
+        if (run.chase.swapped) everSwapped = true;
+      }
+      if (everSwapped) switched++;
+    }
+    expect(switched).toBeGreaterThan(0);
+  }, 240_000);
+
+  it('never switches cars outside the heat mode strategy', () => {
+    const run = finish({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'heat' }, 4);
+    expect(run.chase.swapped).toBe(false);
   });
 });

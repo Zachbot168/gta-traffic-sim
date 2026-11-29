@@ -5,7 +5,7 @@
 import chaseResults from '../src/app/chase-results.json';
 import paceSweep from '../src/app/pace-sweep.json';
 import routingBench from '../src/app/routing-bench.json';
-import { cityChase, knowledgeCharts, none, resultCharts, STAGES, world, type Stage } from '../src/app/stages';
+import { cityChase, heatCharts, knowledgeCharts, none, resultCharts, STAGES, world, type Stage } from '../src/app/stages';
 import type { ChartSpec, Series } from '../src/render/charts';
 import type { ChaseConfig } from '../src/sim/chase';
 import { numberCard, overpassDiagram, textCard } from './cards';
@@ -75,6 +75,7 @@ const savingChart: ChartSpec = {
 };
 
 const knowledgeChart = knowledgeCharts()[0]!;
+const [heatPlansChart, heatHideChart] = heatCharts() as [ChartSpec, ChartSpec];
 const strategyChart = resultCharts()[0]!;
 const hideChart: ChartSpec = {
   ...stars,
@@ -172,7 +173,7 @@ export const SHOTS: Shot[] = [
     section: 'Hook',
     kind: 'sim',
     stage: '4b',
-    vo: 'So I read it, rebuilt it as a little 2D city, added police, and ran six thousand chases to see what changes when the cops have to search.',
+    vo: 'So I read it, rebuilt it as a little 2D city, added police, and ran more than nine thousand chases to see what changes when the cops have to search.',
     onScreen: 'Street level, then a fast pull back to the whole city.',
     tag: 'My sim',
     overlays: { bubble: false },
@@ -757,13 +758,108 @@ export const SHOTS: Shot[] = [
     ),
   },
 
+  // ------------------------------------------------------------------ loop 7
+  {
+    id: 'G-01',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'card',
+    vo: "Everything so far is GTA 5's shape, with the cheating taken out. GTA 6 goes further, and Rockstar has said how. A crime has to be witnessed before the police hear about it. They work from a description, including which car you're in. And they search a marked area.",
+    onScreen: 'Three changes Rockstar has described for GTA 6, each with who said it and to whom.',
+    tag: 'Rockstar',
+    draw: textCard(
+      [
+        { text: 'A crime must be seen, or set off an alarm, before police hear of it', size: 0.04, at: 7 },
+        { text: 'Rob Nelson, Rockstar North, to IGN', size: 0.024, color: GREY, at: 8.5, gap: 0.3 },
+        { text: 'Police know which car you are driving', size: 0.04, at: 12, gap: 1.2 },
+        { text: 'Rob Nelson, to IGN', size: 0.024, color: GREY, at: 13.5, gap: 0.3 },
+        { text: 'Officers search a designated area', size: 0.04, at: 17, gap: 1.2 },
+        { text: 'Rob Nelson, to Famitsu', size: 0.024, color: GREY, at: 18.5, gap: 0.3 },
+      ],
+      { label: 'WHAT ROCKSTAR SAYS CHANGED IN GTA 6', typeRate: 60 },
+    ),
+  },
+  {
+    id: 'G-02',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'card',
+    vo: "I can't see their code, so this is my reading of two of those ideas. One, a search area around the last place you were seen. Wait out the timer inside it, and they keep looking. Two, a car description. Switch cars out of sight, and an officer has to get close to recognize you.",
+    onScreen: 'The two rules added to the sim, labelled as my version.',
+    tag: 'My sim',
+    draw: textCard(
+      [
+        { text: '1  SEARCH AREA', size: 0.045, at: 5 },
+        { text: 'The timer only frees you once you are out of the area', size: 0.032, color: GREY, at: 6, gap: 0.3 },
+        { text: '2  CAR DESCRIPTION', size: 0.045, at: 13, gap: 1.4 },
+        { text: 'Switch cars unseen, and only a close-up officer knows it is you', size: 0.032, color: GREY, at: 14, gap: 0.3 },
+        { text: 'Not modelled: witnesses, clothes, cameras. Sizes and timings are mine.', size: 0.026, color: GREY, at: 19, gap: 1.8 },
+      ],
+      { label: "MY VERSION, NOT ROCKSTAR'S CODE", typeRate: 60 },
+    ),
+  },
+  {
+    id: 'G-03',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'sim',
+    stage: chase({ stars: 2, flee: 'hide', cops: 'chase', knowledge: 'heat' }, 1.5, HIDE_SEED),
+    vo: "Same chase as before, same hiding spot. Last time the timer ran out and I was free. This time I'm still inside the search area, so they keep looking. And they find me.",
+    onScreen: 'The hiding chase again, now with a dashed search area. The timer runs out, the car is still inside the area, and a unit finds it.',
+    tag: 'My sim',
+    warmup: 12,
+    seconds: 19,
+  },
+  {
+    id: 'G-04',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'sim',
+    stage: chase({ stars: 2, flee: 'swap', cops: 'chase', knowledge: 'heat' }, 1.7, HIDE_SEED),
+    vo: "So here's a sixth plan. Break line of sight, park, and switch cars. It takes a few seconds, and I have to stay unseen the whole time. Once it's done, that ampersand is me, and unless an officer gets close, I'm just traffic.",
+    onScreen: 'The car parks out of sight, a switching-cars timer counts up, the @ becomes an &, and it drives away.',
+    tag: 'My sim',
+    warmup: 35,
+    seconds: 22,
+  },
+  {
+    id: 'G-05',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'chart',
+    vo: 'The numbers. With a search area, hiding at two stars drops from about sixty percent to twenty four. At three stars it is five.',
+    onScreen: 'Chart: hiding with the timer only, then with the search area added.',
+    tag: 'My sim',
+    chart: (t) => reveal(heatHideChart, t, [0.8, 4.5], 3),
+  },
+  {
+    id: 'G-06',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'chart',
+    vo: "Switching cars brings the quiet option back. Eighty percent at two stars, against twenty four for just hiding. The fast plans don't change at all, because they leave the search area anyway. And running still wins. From four stars up, switching almost never works. There's rarely a quiet moment long enough to make the switch.",
+    onScreen: 'Chart: six plans against the search area and car description. Hiding first, then switching cars well above it, then the fast plans on top.',
+    tag: 'My sim',
+    // Series order: straight, highway, weave, hide, run, swap.
+    chart: (t) => reveal(heatPlansChart, t, [10, 12, 9, 0.8, 11, 3.5], 2.5),
+  },
+  {
+    id: 'G-07',
+    section: 'Loop 7: the GTA 6 version',
+    kind: 'card',
+    vo: 'Same caveat, louder. This is my guess at two ideas Rockstar has described, with numbers I made up. It says nothing about how GTA 6 actually plays.',
+    onScreen: 'The caveat as plain text.',
+    tag: 'My sim',
+    draw: textCard(
+      [
+        { text: 'My guess at two ideas.', size: 0.06, at: 1.5 },
+        { text: 'Not how GTA 6 plays.', size: 0.06, at: 6, gap: 0.5 },
+      ],
+      { typeRate: 30 },
+    ),
+  },
+
   // ------------------------------------------------------------------ close
   {
     id: 'C-01',
     section: 'Close',
     kind: 'sim',
     stage: '4b',
-    vo: "So that's what I found. Traffic is mostly cars with nowhere to be, living in a bubble that follows you around. And police that have to search are what make hiding possible at all.",
+    vo: "So that's what I found. Traffic is mostly cars with nowhere to be, living in a bubble that follows you around. Police that have to search are what make hiding possible. And a search area takes it away again, unless you change cars.",
     onScreen: 'The bubble drifting through the empty city.',
     tag: 'My sim',
     hud: 'none',
@@ -781,7 +877,7 @@ export const SHOTS: Shot[] = [
       [
         { text: 'A public patent: US 11,071,916', size: 0.04, at: 0.5 },
         { text: 'What modders documented from the older games', size: 0.04, at: 3, gap: 0.8 },
-        { text: 'My own 2D rebuild and 6,000 simulated chases', size: 0.04, at: 5, gap: 0.8 },
+        { text: 'My own 2D rebuild and 9,600 simulated chases', size: 0.04, at: 5, gap: 0.8 },
         { text: 'Rockstar has not said this patent is used in any game.', size: 0.03, color: GREY, at: 7.5, gap: 1.8 },
       ],
       { label: 'SOURCES', typeRate: 60 },

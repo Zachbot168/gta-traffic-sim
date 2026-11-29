@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 import { buildScene, STAGES, type Scene, type Stage } from '../src/app/stages';
-import { ESCAPE_TIME } from '../src/sim/chase';
+import { ESCAPE_TIME, SWAP_TIME } from '../src/sim/chase';
 import { drawChart, layoutCharts } from '../src/render/charts';
 import { fitCamera, type Camera } from '../src/render/render';
 import { MONO_FONT, MonoRenderer } from '../src/render/render-mono';
@@ -145,10 +145,13 @@ function hud(ctx: Ctx, shot: SimShot, scene: Scene): void {
     const c = scene.chase;
     const stars = Array.from({ length: 5 }, (_, i) => (i < c.config.stars ? '*' : '.')).join(' ');
     const lines: { text: string; color?: string }[] = [{ text: `WANTED  ${stars}` }];
-    lines.push({ text: c.config.knowledge === 'psychic' ? 'POLICE: ALWAYS KNOW WHERE YOU ARE' : 'POLICE: ONLY KNOW WHAT THEY SEE', color: '#b8b8b8' });
+    const knows = { search: 'POLICE: ONLY KNOW WHAT THEY SEE', psychic: 'POLICE: ALWAYS KNOW WHERE YOU ARE', heat: c.swapped ? 'POLICE: LOOKING FOR YOUR OLD CAR' : 'POLICE: KNOW YOUR CAR, SEARCHING AN AREA' }[c.config.knowledge];
+    lines.push({ text: knows, color: '#b8b8b8' });
     if (c.outcome === 'escaped') lines.push({ text: 'ESCAPED' });
     else if (c.outcome === 'caught') lines.push({ text: 'CAUGHT', color: '#ff3b30' });
     else if (c.seen) lines.push({ text: 'SEEN', color: '#ff3b30' });
+    else if (c.config.flee === 'swap' && c.swapFor > 0) lines.push({ text: `SWITCHING CARS  ${c.swapFor.toFixed(0)}s of ${SWAP_TIME}s` });
+    else if (c.config.knowledge === 'heat' && !c.swapped && c.inHeatZone && c.hiddenFor >= ESCAPE_TIME[c.config.stars]!) lines.push({ text: 'OUT OF SIGHT, BUT STILL IN THE SEARCH AREA' });
     else lines.push({ text: `OUT OF SIGHT  ${c.hiddenFor.toFixed(0)}s of ${ESCAPE_TIME[c.config.stars]}s` });
     label(ctx, lines, x, y);
   } else if (kind === 'search' && scene.demo) {
