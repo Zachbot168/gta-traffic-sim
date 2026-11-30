@@ -513,7 +513,7 @@ export const SHOTS: Shot[] = [
     kind: 'sim',
     stage: '4c',
     continues: true,
-    vo: 'They hug the highway. About sixty percent land within 90 meters of it, twice what you'd expect from where cars normally spawn. And the streets alongside end up with about a fifth fewer cars.',
+    vo: "They hug the highway. About sixty percent land within 90 meters of it, twice what you'd expect from where cars normally spawn. And the streets alongside end up with about a fifth fewer cars.",
     onScreen: 'Same shot, pushing in on the marks along the highway.',
     tag: 'My sim',
     hud: 'spawns',

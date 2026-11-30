@@ -60,52 +60,52 @@ Generated from `storyboard/shots.ts` by `npm run storyboard`. Edit the shot list
 | E3 | 6:46 | 21 | Here's the counting, on one road. This road wants four cars. Right now it has two, so it's short by two, and the game adds two just out of view. Count again. Wants four, has four, so nothing spawns. Every road in the bubble does this, over and over. | Explainer: one road with a target of four cars. It has two, two are added, and on the recount it is full. | Patent |
 | L4-02 | 7:07 | 18 | The obvious way to count nearby is a straight line distance. The patent shows why that breaks. A car up on a highway overpass gets counted as if it were on the street underneath, even though the two roads never connect. | My diagram of the patent example: a highway car lands inside the street's counting circle. | Patent |
 | L4-03 | 7:25 | 15 | So I built the straight line version on purpose, to see if the bug is real. Every red mark is a spot where the game decided the road was full when it wasn't. | Red marks building up, sped up, with a count. | My sim |
-| L4-04 | 7:40 | 11 | They hug the highway. More than half of them land within 90 meters of it, and the streets alongside end up noticeably thinner. | Same shot, pushing in on the marks along the highway. | My sim |
-| L4-05 | 7:51 | 12 | The patent's fix is to measure along the road and only count cars you could actually drive to. Same city, same seed. The red marks are gone. | Counting along the road. No red marks appear. | Patent, My sim |
-| L4-06 | 8:03 | 6 | Now the city holds up. Time to commit a crime in it. | Street level, following the car through traffic. | My sim |
+| L4-04 | 7:40 | 15 | They hug the highway. About sixty percent land within 90 meters of it, twice what you'd expect from where cars normally spawn. And the streets alongside end up with about a fifth fewer cars. | Same shot, pushing in on the marks along the highway. | My sim |
+| L4-05 | 7:55 | 12 | The patent's fix is to measure along the road and only count cars you could actually drive to. Same city, same seed. The red marks are gone. | Counting along the road. No red marks appear. | Patent, My sim |
+| L4-06 | 8:07 | 6 | Now the city holds up. Time to commit a crime in it. | Street level, following the car through traffic. | My sim |
 
-## Loop 5: how the police find you (from 8:09)
-
-| Shot | At | Secs | Narration | On screen | Tag |
-|---|---|---|---|---|---|
-| L5-01 | 8:09 | 12 | One star, one patrol car. This is roughly what GTA 5 shows you on the minimap. Every officer has a cone of vision, and buildings block it. | A one-star chase. The patrol car and its vision cone, clipped by buildings. | Modders |
-| E4 | 8:21 | 21 | The test behind that cone is three questions. Is the car close enough? Is it inside the angle the officer is facing? And is there a clear straight line between them, with nothing in the way? Fail any one and you're invisible. Pass all three and you're seen. | Explainer: an officer, a cone and a building. The car stops in four places: too far, outside the angle, behind the building, and seen. | My sim |
-| L5-02 | 8:42 | 14 | Get out of every cone and they don't just give up. They drive to the last place they saw you and search outward from there. Stay hidden long enough and you're clear. | The car breaks line of sight. A question mark marks where police last saw it. The timer runs out. | My sim |
-| L5-03 | 8:56 | 8 | It takes longer the more stars you have. Ten seconds at one star, forty at five. | My wanted-level rules as a small table. | My sim |
-| L5-04 | 9:04 | 15 | Here's a two star chase where the police only know what they can see. Watch the question mark. That's where they think I am. They're heading there, and I'm not. | Police converge on the question mark while the car sits parked nearby. | My sim |
-| L5-05 | 9:19 | 15 | Now the same chase with the kind of police Rockstar described. Psychic police. No question mark, no search. Every unit knows exactly where I parked. | Same start, same car. Police drive straight to it. | Rockstar, My sim |
-| L5-06 | 9:34 | 10 | At four stars a helicopter joins in. It sees over buildings, but not under the highway. | Five stars: units, a roadblock, and the helicopter circling. | My sim |
-| L5-07 | 9:44 | 17 | I came up with five ways to run. Head for the highway. Floor it in a straight line. Break line of sight and keep moving. Turn at every junction. Or break line of sight and hide. Pick one now. | The five plans, listed one by one. Hold on the full list. | My sim |
-
-## Loop 6: the experiment (from 10:01)
+## Loop 5: how the police find you (from 8:13)
 
 | Shot | At | Secs | Narration | On screen | Tag |
 |---|---|---|---|---|---|
-| L6-01 | 10:01 | 17 | Then I ran all five, against three police tactics, at every star level. Once against psychic police and once against police who have to search. Six thousand chases, same starting points for both. | A five-star chase at double speed, ending in a capture. | My sim |
-| L6-02 | 10:18 | 9 | Psychic police first. One star is easy. By five stars you get away about two percent of the time. | Chart: escape rate by stars. The psychic line draws in. | My sim |
-| L6-03 | 10:27 | 9 | Make them search and five stars goes from two percent to about sixteen. Still brutal, but now it's possible. | Same chart. The searching line draws in above it. | My sim |
-| L6-04 | 10:36 | 12 | The bigger change is hiding. At two stars, hiding from psychic police works eight percent of the time. Against police who have to search, about sixty. | Chart: hiding only. Psychic line first, then the searching line. | My sim |
-| L6-05 | 10:48 | 14 | That's a whole way of playing that only exists because of one design decision. If the police always know where you are, there's no such thing as hiding. | The parked car waits while police search the wrong spot. The timer runs out: escaped. | My sim |
-| L6-06 | 11:02 | 18 | Here's the twist though. Even with police who search, hiding is the worst plan from two stars up. At four and five stars it never worked once. The best plan at every level was the highway. Forty one percent at five stars. | Chart: all five plans against searching police. Hiding draws first, then the others stack above it, highway last. | My sim |
-| L6-07 | 11:20 | 15 | The reason is how they search. They sweep outward from the last place they saw you, so a car parked near that spot gets found before the timer runs out. Distance beats cover. | Three stars. The car parks, the search ring spreads out from the question mark, and a unit finds it. | My sim |
-| L6-08 | 11:35 | 14 | My car is slightly faster than the police, so I checked that wasn't the whole story. I reran it with police slower than me and faster than me. The ranking didn't flip. | Chart: escape rate against police speed. Highway lines stay above hiding lines all the way across. | My sim |
+| L5-01 | 8:13 | 12 | One star, one patrol car. This is roughly what GTA 5 shows you on the minimap. Every officer has a cone of vision, and buildings block it. | A one-star chase. The patrol car and its vision cone, clipped by buildings. | Modders |
+| E4 | 8:25 | 21 | The test behind that cone is three questions. Is the car close enough? Is it inside the angle the officer is facing? And is there a clear straight line between them, with nothing in the way? Fail any one and you're invisible. Pass all three and you're seen. | Explainer: an officer, a cone and a building. The car stops in four places: too far, outside the angle, behind the building, and seen. | My sim |
+| L5-02 | 8:46 | 14 | Get out of every cone and they don't just give up. They drive to the last place they saw you and search outward from there. Stay hidden long enough and you're clear. | The car breaks line of sight. A question mark marks where police last saw it. The timer runs out. | My sim |
+| L5-03 | 9:00 | 8 | It takes longer the more stars you have. Ten seconds at one star, forty at five. | My wanted-level rules as a small table. | My sim |
+| L5-04 | 9:08 | 15 | Here's a two star chase where the police only know what they can see. Watch the question mark. That's where they think I am. They're heading there, and I'm not. | Police converge on the question mark while the car sits parked nearby. | My sim |
+| L5-05 | 9:23 | 15 | Now the same chase with the kind of police Rockstar described. Psychic police. No question mark, no search. Every unit knows exactly where I parked. | Same start, same car. Police drive straight to it. | Rockstar, My sim |
+| L5-06 | 9:38 | 10 | At four stars a helicopter joins in. It sees over buildings, but not under the highway. | Five stars: units, a roadblock, and the helicopter circling. | My sim |
+| L5-07 | 9:48 | 17 | I came up with five ways to run. Head for the highway. Floor it in a straight line. Break line of sight and keep moving. Turn at every junction. Or break line of sight and hide. Pick one now. | The five plans, listed one by one. Hold on the full list. | My sim |
 
-## Loop 7: the GTA 6 version (from 11:49)
-
-| Shot | At | Secs | Narration | On screen | Tag |
-|---|---|---|---|---|---|
-| G-01 | 11:49 | 21 | Everything so far is GTA 5's shape, with the cheating taken out. GTA 6 goes further, and Rockstar has said how. A crime has to be witnessed before the police hear about it. They work from a description, including which car you're in. And they search a marked area. | Three changes Rockstar has described for GTA 6, each with who said it and to whom. | Rockstar |
-| G-02 | 12:10 | 21 | So I added two of those to my sim. One, a search area around the last place you were seen. Wait out the timer inside it, and they keep looking. Two, a car description. Switch cars out of sight, and an officer has to get close to recognize you. | The two rules added to the sim. | My sim |
-| G-03 | 12:31 | 19 | Same chase as before, same hiding spot. Last time the timer ran out and I was free. This time I'm still inside the search area, so they keep looking. And they find me. | The hiding chase again, now with a dashed search area. The timer runs out, the car is still inside the area, and a unit finds it. | My sim |
-| G-04 | 12:50 | 22 | So here's a sixth plan. Break line of sight, park, and switch cars. It takes a few seconds, and I have to stay unseen the whole time. Once it's done, that ampersand is me, and unless an officer gets close, I'm just traffic. | The car parks out of sight, a switching-cars timer counts up, the @ becomes an &, and it drives away. | My sim |
-| G-05 | 13:12 | 11 | The numbers. With a search area, hiding at two stars drops from about sixty percent to twenty four. At three stars it is five. | Chart: hiding with the timer only, then with the search area added. | My sim |
-| G-06 | 13:23 | 23 | Switching cars brings the quiet option back. Eighty percent at two stars, against twenty four for just hiding. The fast plans barely change, because they leave the search area anyway. And running still wins. From four stars up, switching almost never works. There's rarely a quiet moment long enough to make the switch. | Chart: six plans against the search area and car description. Hiding first, then switching cars well above it, then the fast plans on top. | My sim |
-
-## Close (from 13:46)
+## Loop 6: the experiment (from 10:05)
 
 | Shot | At | Secs | Narration | On screen | Tag |
 |---|---|---|---|---|---|
-| C-01 | 13:46 | 19 | So that's what I found. Traffic is mostly cars with nowhere to be, living in a bubble that follows you around. Police that have to search are what make hiding possible. And a search area takes it away again, unless you change cars. | The bubble drifting through the empty city. | My sim |
-| C-03 | 14:05 | 26 | The whole thing runs in your browser and the code is open. I also wrote all of this up as a paper, with the methods, the statistics and everything I cut from this video. That and every source are linked in the description. See if you can beat forty one percent. | A five-star highway run that gets away. End screen goes over this. | My sim |
+| L6-01 | 10:05 | 17 | Then I ran all five, against three police tactics, at every star level. Once against psychic police and once against police who have to search. Six thousand chases, same starting points for both. | A five-star chase at double speed, ending in a capture. | My sim |
+| L6-02 | 10:22 | 9 | Psychic police first. One star is easy. By five stars you get away about two percent of the time. | Chart: escape rate by stars. The psychic line draws in. | My sim |
+| L6-03 | 10:31 | 9 | Make them search and five stars goes from two percent to about sixteen. Still brutal, but now it's possible. | Same chart. The searching line draws in above it. | My sim |
+| L6-04 | 10:40 | 12 | The bigger change is hiding. At two stars, hiding from psychic police works eight percent of the time. Against police who have to search, about sixty. | Chart: hiding only. Psychic line first, then the searching line. | My sim |
+| L6-05 | 10:52 | 14 | That's a whole way of playing that only exists because of one design decision. If the police always know where you are, there's almost no such thing as hiding. | The parked car waits while police search the wrong spot. The timer runs out: escaped. | My sim |
+| L6-06 | 11:06 | 18 | Here's the twist though. Even with police who search, hiding is the worst plan from two stars up. At four and five stars it never worked once. The best plan at every level was the highway. Forty one percent at five stars. | Chart: all five plans against searching police. Hiding draws first, then the others stack above it, highway last. | My sim |
+| L6-07 | 11:24 | 15 | My best explanation is how they search. They sweep outward from the last place they saw you, so a car parked near that spot gets found before the timer runs out. Distance beats cover. | Three stars. The car parks, the search ring spreads out from the question mark, and a unit finds it. | My sim |
+| L6-08 | 11:39 | 14 | My car is slightly faster than the police, so I checked that wasn't the whole story. I reran it with police slower than me and faster than me. The ranking didn't flip. | Chart: escape rate against police speed. Highway lines stay above hiding lines all the way across. | My sim |
 
-Total: 60 shots, 14:31 of footage, 1864 words of narration.
+## Loop 7: the GTA 6 version (from 11:53)
+
+| Shot | At | Secs | Narration | On screen | Tag |
+|---|---|---|---|---|---|
+| G-01 | 11:53 | 21 | Everything so far is GTA 5's shape, with the cheating taken out. GTA 6 goes further, and Rockstar has said how. A crime has to be witnessed before the police hear about it. They work from a description, including which car you're in. And they search a marked area. | Three changes Rockstar has described for GTA 6, each with who said it and to whom. | Rockstar |
+| G-02 | 12:14 | 21 | So I added two of those to my sim. One, a search area around the last place you were seen. Wait out the timer inside it, and they keep looking. Two, a car description. Switch cars out of sight, and an officer has to get close to recognize you. | The two rules added to the sim. | My sim |
+| G-03 | 12:35 | 19 | Same chase as before, same hiding spot. Last time the timer ran out and I was free. This time I'm still inside the search area, so they keep looking. And they find me. | The hiding chase again, now with a dashed search area. The timer runs out, the car is still inside the area, and a unit finds it. | My sim |
+| G-04 | 12:54 | 22 | So here's a sixth plan. Break line of sight, park, and switch cars. It takes a few seconds, and I have to stay unseen the whole time. Once it's done, that ampersand is me, and unless an officer gets close, I'm just traffic. | The car parks out of sight, a switching-cars timer counts up, the @ becomes an &, and it drives away. | My sim |
+| G-05 | 13:16 | 11 | The numbers. With a search area, hiding at two stars drops from about sixty percent to twenty four. At three stars it is five. | Chart: hiding with the timer only, then with the search area added. | My sim |
+| G-06 | 13:27 | 23 | Switching cars brings the quiet option back. Eighty percent at two stars, against twenty four for just hiding. The fast plans barely change, because they leave the search area anyway. And running still wins. From four stars up, switching almost never works. There's rarely a quiet moment long enough to make the switch. | Chart: six plans against the search area and car description. Hiding first, then switching cars well above it, then the fast plans on top. | My sim |
+
+## Close (from 13:50)
+
+| Shot | At | Secs | Narration | On screen | Tag |
+|---|---|---|---|---|---|
+| C-01 | 13:50 | 20 | So that's what I found. Game traffic can get by on cars with nowhere to be, living in a bubble that follows you around. Police that have to search are what make hiding possible. And a search area takes it away again, unless you change cars. | The bubble drifting through the empty city. | My sim |
+| C-03 | 14:10 | 26 | The whole thing runs in your browser and the code is open. I also wrote all of this up as a paper, with the methods, the statistics and everything I cut from this video. That and every source are linked in the description. See if you can beat forty one percent. | A five-star highway run that gets away. End screen goes over this. | My sim |
+
+Total: 60 shots, 14:36 of footage, 1880 words of narration.
