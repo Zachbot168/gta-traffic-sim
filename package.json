@@ -15,7 +15,8 @@
     "chases": "tsx scripts/batch-chases.ts",
     "sweep": "tsx scripts/sweep-pace.ts",
     "record": "tsx scripts/record.ts",
-    "storyboard": "tsx scripts/storyboard.ts"
+    "storyboard": "tsx scripts/storyboard.ts",
+    "paper-data": "tsx scripts/paper-experiments.ts"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.1.1",

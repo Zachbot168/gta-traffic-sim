@@ -1,0 +1,130 @@
+== Routing ==
+ intersections  nodes_full  nodes_coarse  node_ratio  avg_searched_full  avg_searched_coarse  work_ratio  time_ratio routes_identical
+            36         291            31        9.39                101                   11        9.18        2.47          400/400
+            99         820            93        8.82                239                   28        8.54        3.51          400/400
+           280        2322           261        8.90                579                   66        8.77        7.70          400/400
+           560        4649           539        8.63               1130                  131        8.63        7.30          400/400
+          1026        8503           983        8.65               2042                  237        8.62        7.96          400/400
+          2052       16978          1954        8.69               3953                  455        8.69        8.35          400/400
+          4104       34028          3931        8.66               7577                  877        8.64        9.89          400/400
+work ratio range 8.54 9.18 node ratio range 8.63 9.39
+log-log slope of expansions against graph size: full 0.913, coarse 0.908
+share of the graph expanded per query: full [0.347, 0.291, 0.249, 0.243, 0.24, 0.233, 0.223] coarse [0.355, 0.301, 0.253, 0.243, 0.241, 0.233, 0.223]
+
+== Spawn counting ==
+ground cars within 60 m of the highway: radial 91.6 (sd 13.0), path 119.1 (sd 6.3), diff -27.4 [-37.4, -17.5] = -23.0%, paired t(9)=-6.22 p=0.0001551, Wilcoxon p=0.003906, seeds with radial<path: 9/10
+ground cars elsewhere: radial 341.6 (sd 9.8), path 328.6 (sd 6.7), diff +13.0 [+5.1, +20.9] = +4.0%, paired t(9)=3.71 p=0.004847, Wilcoxon p=0.009766, seeds with radial<path: 1/10
+cars on the highway: radial 109.3 (sd 13.1), path 124.9 (sd 2.3), diff -15.6 [-25.3, -5.9] = -12.5%, paired t(9)=-3.63 p=0.005519, Wilcoxon p=0.01953, seeds with radial<path: 8/10
+all cars in the bubble: radial 562.8 (sd 15.7), path 596.7 (sd 2.3), diff -34.0 [-45.3, -22.6] = -5.7%, paired t(9)=-6.77 p=8.138e-05, Wilcoxon p=0.001953, seeds with radial<path: 10/10
+wrong refusals per 5 min run (radial): {'count': 10.0, 'mean': 13792.0, 'std': 2126.0, 'min': 10648.0, '25%': 12251.0, '50%': 14378.0, '75%': 15413.0, 'max': 16331.0}
+wrong refusals (path): 0
+n wrong refusals 137923 n successful spawns (path) 43749
+within 60 m of the highway: wrong refusals 52.9% (per-seed range 45 to 59), all successful spawns 29.3% (per-seed range 22 to 35)
+within 90 m of the highway: wrong refusals 60.4% (per-seed range 54 to 67), all successful spawns 30.7% (per-seed range 23 to 36)
+within 120 m of the highway: wrong refusals 63.2% (per-seed range 56 to 70), all successful spawns 32.3% (per-seed range 25 to 37)
+median 10 m bin: refusals 50 spawns 150
+refusals by bin (share %): {0: 19.4, 10: 0.4, 20: 0.5, 30: 0.5, 40: 17.6, 50: 14.5, 60: 3.0, 70: 2.8, 80: 1.8, 90: 1.3, 100: 0.9, 110: 0.6, 120: 0.4, 130: 0.2, 140: 5.3, 150: 5.0, 160: 0.4, 170: 0.9, 180: 1.1, 190: 1.3, 200: 1.6, 210: 1.7, 220: 1.1, 230: 0.1, 240: 5.5, 250: 5.3, 260: 0.1, 270: 0.3, 280: 0.4, 290: 0.6, 300: 0.8, 310: 1.2, 320: 1.2, 330: 0.3, 340: 0.2, 350: 1.5, 360: 0.4, 370: 0.0}
+spawns by bin (share %): {0: 22.5, 10: 0.1, 20: 0.1, 30: 0.1, 40: 2.7, 50: 3.8, 60: 0.5, 70: 0.5, 80: 0.5, 90: 0.5, 100: 0.4, 110: 0.6, 120: 0.6, 130: 0.6, 140: 6.1, 150: 10.6, 160: 1.1, 170: 1.2, 180: 1.1, 190: 1.2, 200: 1.6, 210: 1.9, 220: 2.2, 230: 0.4, 240: 8.7, 250: 7.2, 260: 0.5, 270: 0.7, 280: 0.7, 290: 1.1, 300: 1.5, 310: 2.0, 320: 3.1, 330: 1.5, 340: 2.1, 350: 7.1, 360: 2.5, 370: 0.2}
+
+== Weather ==
+dry 45.4 (sd 0.66), rain 36.2 (sd 0.24), diff -9.1 [-9.6, -8.6] km/h = -20.1%, paired t p=1.2e-11
+
+== Chases ==
+rows 9600 {'heat': 3600, 'psychic': 3000, 'search': 3000} seeds 40
+outcomes by knowledge:
+ end        escaped  pinned  shot  timeout
+knowledge                                
+heat          1834      69  1269      428
+psychic       1405      81  1101      413
+search        1730      51   974      245
+how failed chases end, by stars (all modes):
+ end    pinned  shot  timeout
+stars                       
+1          15     0      127
+2          27    54      254
+3          66   548      126
+4          59  1327      307
+5          34  1415      272
+
+Escape rate by police tactic (five common plans):
+  psychic: chase 47.2 [45.3, 49.2]; intercept 46.5 [44.5, 48.5]; roadblock 46.8 [45.1, 48.6]
+     intercept minus chase: -0.7 points, p=0.566
+     roadblock minus chase: -0.4 points, p=0.596
+  search: chase 59.1 [56.5, 61.7]; intercept 56.2 [53.3, 59.1]; roadblock 57.7 [54.8, 60.7]
+     intercept minus chase: -2.9 points, p=0.018
+     roadblock minus chase: -1.4 points, p=0.028
+  heat: chase 53.7 [51.2, 56.3]; intercept 51.6 [48.8, 54.6]; roadblock 52.6 [49.7, 55.5]
+     intercept minus chase: -2.1 points, p=0.041
+     roadblock minus chase: -1.1 points, p=0.109
+  share of situations where all three police tactics give the same outcome: 88.3%
+
+Escape rate by knowledge and stars, five common plans, % [95% seed-bootstrap interval]:
+  psychic: 95.3 [93, 97]  74.8 [72, 78]  57.7 [54, 61]  4.0 [2, 7]  2.3 [0, 5] (n=600 per cell)
+  search: 98.2 [97, 99]  91.0 [88, 94]  67.0 [62, 72]  16.7 [12, 22]  15.5 [10, 21] (n=600 per cell)
+  heat: 86.5 [84, 89]  82.3 [80, 85]  62.5 [58, 67]  16.7 [11, 22]  15.2 [10, 21] (n=600 per cell)
+  heat including swap: 85.7  81.9  60.0  14.3  12.8
+  overall, five common plans: {'psychic': np.float64(46.8), 'search': np.float64(57.7), 'heat': np.float64(52.6)}
+
+Escape rate by plan, % [interval]:
+  psychic highway   99.2 [ 98,100]   97.5 [ 93,100]   88.3 [ 79, 96]    7.5 [  2, 14]    4.2 [  0, 11]
+  psychic straight 100.0 [ 91,100]   95.0 [ 89, 99]   83.3 [ 73, 92]   10.0 [  2, 20]    7.5 [  2, 16]
+  psychic run       98.3 [ 96,100]   95.8 [ 91,100]   85.0 [ 78, 92]    2.5 [  0,  8]    0.0 [  0,  9]
+  psychic weave     99.2 [ 98,100]   78.3 [ 68, 88]   31.7 [ 22, 42]    0.0 [  0,  9]    0.0 [  0,  9]
+  psychic hide      80.0 [ 71, 89]    7.5 [  2, 14]    0.0 [  0,  9]    0.0 [  0,  9]    0.0 [  0,  9]
+  search  highway  100.0 [ 91,100]  100.0 [ 91,100]   91.7 [ 84, 98]   46.7 [ 33, 59]   40.8 [ 28, 54]
+  search  straight  99.2 [ 98,100]  100.0 [ 91,100]   85.8 [ 77, 93]   25.0 [ 12, 40]   25.0 [ 12, 38]
+  search  run       97.5 [ 93,100]   98.3 [ 95,100]   78.3 [ 69, 87]   11.7 [  2, 22]   11.7 [  2, 22]
+  search  weave     98.3 [ 96,100]   95.8 [ 91, 99]   56.7 [ 46, 67]    0.0 [  0,  9]    0.0 [  0,  9]
+  search  hide      95.8 [ 90,100]   60.8 [ 49, 72]   22.5 [ 13, 32]    0.0 [  0,  9]    0.0 [  0,  9]
+  heat    highway  100.0 [ 91,100]  100.0 [ 91,100]   91.7 [ 85, 98]   46.7 [ 34, 60]   39.2 [ 26, 52]
+  heat    straight  99.2 [ 98,100]  100.0 [ 91,100]   85.8 [ 77, 93]   25.0 [ 12, 40]   25.0 [ 12, 40]
+  heat    run       97.5 [ 93,100]   98.3 [ 95,100]   78.3 [ 69, 87]   11.7 [  2, 22]   11.7 [  2, 22]
+  heat    weave     92.5 [ 86, 98]   89.2 [ 82, 96]   51.7 [ 41, 62]    0.0 [  0,  9]    0.0 [  0,  9]
+  heat    hide      43.3 [ 32, 55]   24.2 [ 13, 35]    5.0 [  1, 12]    0.0 [  0,  9]    0.0 [  0,  9]
+  heat    swap      81.7 [ 72, 90]   80.0 [ 69, 90]   47.5 [ 36, 60]    2.5 [  0,  8]    0.8 [  0,  2]
+
+Planned comparisons (difference in escape rate, percentage points; sign-flip test over 40 seeds):
+  line of sight $-$ omniscient, all five plans, 1 star: +2.8, p=0.03477, Holm p=0.03477
+  line of sight $-$ omniscient, all five plans, 2 stars: +16.2, p=0.00001, Holm p=0.00019
+  line of sight $-$ omniscient, all five plans, 3 stars: +9.3, p=0.00049, Holm p=0.00098
+  line of sight $-$ omniscient, all five plans, 4 stars: +12.7, p=0.00001, Holm p=0.00019
+  line of sight $-$ omniscient, all five plans, 5 stars: +13.2, p=0.00001, Holm p=0.00019
+  line of sight $-$ omniscient, hiding, 2 stars: +53.3, p=0.00001, Holm p=0.00019
+  line of sight $-$ omniscient, hiding, 3 stars: +22.5, p=0.00002, Holm p=0.00019
+  highway $-$ hiding, line of sight, 2 stars: +39.2, p=0.00001, Holm p=0.00019
+  highway $-$ hiding, line of sight, 3 stars: +69.2, p=0.00001, Holm p=0.00019
+  highway $-$ hiding, line of sight, 4 stars: +46.7, p=0.00001, Holm p=0.00019
+  highway $-$ hiding, line of sight, 5 stars: +40.8, p=0.00001, Holm p=0.00019
+  search area $-$ line of sight, hiding, 1 star: -52.5, p=0.00001, Holm p=0.00019
+  search area $-$ line of sight, hiding, 2 stars: -36.7, p=0.00001, Holm p=0.00019
+  search area $-$ line of sight, hiding, 3 stars: -17.5, p=0.00003, Holm p=0.00019
+  switch cars $-$ hiding, search area, 1 star: +38.3, p=0.00004, Holm p=0.00019
+  switch cars $-$ hiding, search area, 2 stars: +55.8, p=0.00001, Holm p=0.00019
+  switch cars $-$ hiding, search area, 3 stars: +42.5, p=0.00001, Holm p=0.00019
+  highway $-$ switch cars, search area, 3 stars: +44.2, p=0.00001, Holm p=0.00019
+  highway $-$ switch cars, search area, 5 stars: +38.3, p=0.00001, Holm p=0.00019
+  smallest attainable p with 100,000 flips: 9.99990000099999e-06 ; tests: 19
+
+Best plan per mode and stars:
+  psychic: 1: straight (100.0), 2: highway (97.5), 3: highway (88.3), 4: straight (10.0), 5: straight (7.5)
+  search: 1: highway (100.0), 2: highway (100.0), 3: highway (91.7), 4: highway (46.7), 5: highway (40.8)
+  heat: 1: highway (100.0), 2: highway (100.0), 3: highway (91.7), 4: highway (46.7), 5: highway (39.2)
+  fast plans identical between search and heat? {'highway': False, 'straight': True, 'run': True, 'weave': False, 'hide': False}
+  median seconds to escape by stars (search): {1: 25.2, 2: 36.0, 3: 43.8, 4: 44.2, 5: 53.9}
+
+== Police speed sweep ==
+copPace          1.3   1.5   1.7   1.9
+stars flee                            
+3     hide      22.5  25.0  17.5  22.5
+      highway  100.0  95.0  92.5  90.0
+      run       90.0  82.5  77.5  60.0
+5     hide       0.0   0.0   0.0   0.0
+      highway   37.5  42.5  32.5  32.5
+      run       12.5  12.5   5.0   5.0
+n per point [40]
+  3 stars highway: 100.0 [91,100]  95.0 [88,100]  92.5 [82,100]  90.0 [80,98]
+  3 stars run: 90.0 [80,98]  82.5 [70,92]  77.5 [65,90]  60.0 [45,75]
+  3 stars hide: 22.5 [10,35]  25.0 [12,38]  17.5 [8,30]  22.5 [10,35]
+  5 stars highway: 37.5 [22,52]  42.5 [28,57]  32.5 [18,48]  32.5 [18,48]
+  5 stars run: 12.5 [2,22]  12.5 [2,25]  5.0 [0,12]  5.0 [0,12]
+  5 stars hide: 0.0 [0,9]  0.0 [0,9]  0.0 [0,9]  0.0 [0,9]

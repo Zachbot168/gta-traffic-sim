@@ -1,0 +1,344 @@
+\documentclass{article}
+
+\usepackage[preprint]{neurips_2024}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue!50!black}
+\def\UrlBreaks{\do\/\do-\do_}
+
+% This is a self-published technical report, not a conference submission.
+\makeatletter
+\renewcommand{\@noticestring}{Technical report, November 2026. Not peer reviewed. Typeset with the NeurIPS 2024 style file.}
+\makeatother
+
+\newcommand{\x}{$\times$}
+% \input is not expandable, which breaks \bottomrule after it inside a tabular.
+\makeatletter\newcommand{\tabin}[1]{\@@input #1 }\makeatother
+
+\title{Decision Graphs, Spawn Bubbles and Searching Police:\\An Empirical Study of Open-World Traffic Systems\\in a 2D Simulator}
+
+\author{%
+  Zachary Ryan Lee \\
+  University of Illinois Urbana-Champaign \\
+  \url{https://github.com/Zachbot168/gta-traffic-sim}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Open-world driving games must route thousands of cars, keep traffic dense around the player, and decide what the police know during a chase. The algorithms that shipped games use are not public. We build a deterministic 2D simulator from the public record, chiefly a Take-Two patent on coarse-graph vehicle navigation and published statements about the wanted systems of \emph{Grand Theft Auto V} and \emph{VI}, and use it to measure three design decisions. First, routing on a graph that keeps only the nodes where a driver has a choice expands 8.5 to 9.2 times fewer nodes than A* on the full road graph across seven city sizes, returns the identical route in all 2,800 test trips, and the saving equals the ratio of the two graph sizes. Second, a traffic spawner that counts nearby cars by straight-line distance, a failure the patent describes, leaves 23\% fewer cars on the streets beside an elevated highway than a spawner that counts along the road, and 12\% fewer on the highway itself. Third, across 9,600 simulated chases, replacing police who always know the fugitive's position with police who must keep line of sight raises the escape rate from 47\% to 58\%, and from 2\% to 16\% at the highest wanted level. Hiding benefits most from that change yet remains the worst plan from two stars up, and outrunning the police on the highway is the best plan at every level. Adding a search area around the last sighting cuts the success of hiding at two stars from 61\% to 24\%, and switching cars restores it to 80\%. All numbers are properties of our model, whose police parameters are our own. We release the simulator, data and analysis code.
+\end{abstract}
+
+\section{Introduction}
+
+A city in an open-world game has to look busy from the driver's seat while running on a fixed budget of processor time and memory. Three engineering problems follow. Cars need routes, and a route search on a road network with tens of thousands of nodes is expensive if many cars ask at once. Cars cannot exist everywhere, so they are created near the player and removed behind them, and the creation rule decides whether a street looks alive or empty. And when the player commits a crime, the game must decide what the police know, which determines whether hiding is a real option or a wasted one.
+
+Studios rarely publish how they solve these problems. What exists is a scattered public record: a 2019 patent application from Take-Two Interactive on vehicle navigation with a coarse graph \citep{patent}, interviews in which Rockstar Games staff describe the wanted system of \emph{Grand Theft Auto VI} \citep{pressstart,techradar,gamesradar,techmymoney}, and community documentation of \emph{Grand Theft Auto V} \citep{gtawiki,natives,dumps}. A patent describes an idea, not a shipped feature, and none of these sources gives parameters.
+
+This report takes the record at face value as a set of \emph{design descriptions} and asks what each one buys when implemented. We do not claim to reproduce any game. We build each described mechanism in a small simulator, alongside the simpler mechanism it replaces, and measure the difference. The questions are:
+
+\begin{description}
+  \item[Q1 (routing).] How much search work does a coarse ``decision graph'' save over the full road graph, does the saving hold as the city grows, and does the route change?
+  \item[Q2 (spawning).] The patent warns that counting nearby cars by straight-line distance miscounts around overpasses. How large is the effect on traffic, and where does it appear?
+  \item[Q3 (police knowledge).] How much easier is escape when police must see the fugitive than when they always know where the fugitive is, and which escape plans gain?
+  \item[Q4 (search area).] If the police also search a designated area and work from a description of the car, as described for \emph{Grand Theft Auto VI}, which plans stop working and which new ones appear?
+\end{description}
+
+\paragraph{Contributions.} (1) An open, deterministic simulator of city traffic and police pursuit with a headless experiment runner (Section~\ref{sec:sim}). (2) A benchmark showing that the decision graph's saving is constant in city size and is explained by a single ratio (Section~\ref{sec:routing}). (3) A paired experiment that quantifies the overpass miscount and locates it (Section~\ref{sec:spawn}). (4) A 9,600-chase factorial experiment over three police knowledge models, six escape plans, three police tactics and five wanted levels, with a sensitivity sweep on police speed (Section~\ref{sec:chases}). (5) A plain account of what these results do not show (Section~\ref{sec:limits}).
+
+\section{Background and sources}
+\label{sec:background}
+
+\paragraph{The patent.} \citet{patent} describe a ``system and method for virtual navigation in a gaming environment.'' The background section says that conventional non-player vehicles make arbitrary decisions at junctions and can fade out as the player approaches. The proposed system builds a high-level graph whose nodes are the points where a route can branch and whose links each stand for the run of low-level links between two such points, with the high-level link's length being the sum of the low-level lengths. A route is searched on the high-level graph and expanded back into low-level nodes. The text names A* and Dijkstra's algorithm among the usable searches without committing to one. Each link carries a target vehicle density that is compared against the current density to decide where to add vehicles, and one figure illustrates a failure in which a car on an overpass is counted as being on the road beneath it. The patent mentions high-speed chases through traffic. It does not describe police. Nothing in the public record establishes that this system shipped in any game.
+
+\paragraph{Wanted systems.} Community documentation of \emph{Grand Theft Auto V} describes officers with a field of view, a search around the fugitive's last known position, and an escape that takes longer at higher wanted levels \citep{gtawiki}; it gives no timings. Its scripting interface exposes a driving task for wandering with no destination \citep{natives}, and extracted road data lists 67,454 path nodes \citep{dumps}. For \emph{Grand Theft Auto VI}, Rockstar's David Hynd is quoted as saying that ``previously, cops were always able to pinpoint the player's exact location'' \citep{pressstart}, and has described repeated iteration on the system's difficulty \citep{techradar}. Rob Nelson is reported to have said that police know which vehicle the player is driving \citep{gamesradar} and that officers search a designated ``Heat'' area which the player can leave to end a pursuit \citep{techmymoney}. The two Nelson interviews reach us through outlets reporting on them. None of these sources gives a radius, a timer or an algorithm.
+
+\paragraph{Related algorithms.} Dijkstra's algorithm \citep{dijkstra} and A* \citep{astar} are the standard shortest-path searches. Hierarchical methods speed them up by searching an abstraction first: HPA* clusters a grid map and caches distances across clusters, trading a small loss of optimality for speed \citep{hpastar}, and contraction hierarchies remove nodes from a road network one at a time while adding shortcut links that preserve exact shortest-path distances \citep{ch}. The decision graph studied here is the simplest member of that family. It contracts only nodes of degree two, so every shortcut is an existing stretch of road and exactness is immediate. For traffic we use the Intelligent Driver Model \citep{idm}, a standard car-following model.
+
+\section{The simulator}
+\label{sec:sim}
+
+The simulator is written in TypeScript, runs in a browser or headless under Node, and advances in fixed steps of $\nicefrac{1}{30}$\,s from a seeded random number generator, so every run is reproducible from its seed. Appendix~\ref{app:params} lists all parameters.
+
+\paragraph{City.} A generator lays out a grid of 100\,m blocks, removes a share of the streets, promotes some to two-lane arterials, cuts a river with a limited number of bridges, and adds a three-lane elevated highway joined to the ground network by ramps. Road nodes sit every 20\,m. The city used for all traffic and chase experiments has 1,026 intersections, 8,503 nodes and 9,295 links, and measures roughly 3.9\,km by 2.6\,km.
+
+\paragraph{Routing.} Link cost is travel time at the speed limit. The \emph{full} router runs A* on all nodes with a straight-line travel-time heuristic. The \emph{decision graph} keeps only the nodes with other than two neighbours (junctions, ramp joins and dead ends) and replaces each chain between two of them with one link whose cost is the sum along the chain. A query walks from its start and end points to the adjacent decision nodes, runs the same A* code on the small graph, and expands the result back to a node-by-node route.
+
+\paragraph{Traffic.} Vehicles follow the Intelligent Driver Model for speed and spacing, slow for corners, yield at junctions by gap acceptance or traffic lights, and change lanes on multi-lane roads. Each car is one of four vehicle types with its own acceleration curve. Rain lowers tyre grip, which lowers cornering speed and lengthens following distance.
+
+\paragraph{Spawning.} Cars exist only in a bubble around a focus point: they are created in a ring 170 to 380\,m from the focus and removed beyond 440\,m. A candidate spot is filled if the number of cars already near it is below a target for its road class. \emph{Road-distance counting} counts cars reachable within 80\,m along the road network. \emph{Straight-line counting} counts every car within an 80\,m radius regardless of whether a road connects it to the spot, which is the failure the patent illustrates.
+
+\paragraph{Police.} A chase starts with one patrol car that witnesses the crime. A wanted level of one to five stars sets the number of units (2, 3, 5, 7, 9), the time the fugitive must stay unseen to escape (10, 15, 22, 30, 40\,s), the damage officers with a clear shot inflict, the number of roadblocks, and whether a helicopter joins (four stars and up). An officer sees the fugitive within 95\,m inside a forward cone, or within 14\,m in any direction, unless a city block is in the way. The helicopter sees over buildings but not under the highway deck. A chase ends when the fugitive escapes, is boxed in at a standstill, loses all health, or 150\,s pass. We count a timeout as a failed escape. The fugitive drives at up to 1.6 times the speed limit and the police at 1.5 times.
+
+We compare three models of what the police know:
+\begin{description}
+  \item[Omniscient.] Every unit always steers toward the fugitive's true position. The escape timer still runs on real line of sight.
+  \item[Line of sight.] Units know only what some officer can see. When sight is lost they drive to the last known position and sweep the streets around it.
+  \item[Search area.] As line of sight, with two additions that are our reading of the \emph{Grand Theft Auto VI} descriptions. Waiting out the timer ends the chase only if the fugitive is outside a circle around the last sighting (140 to 360\,m radius by wanted level), or has switched to a car the police have no description of, or three timer lengths pass with no sighting. Switching cars takes 6\,s parked and unseen, and a switched car is recognised only by an officer within 25\,m.
+\end{description}
+
+\paragraph{Escape plans and police tactics.} The fugitive follows one of six scripted plans: drive in a straight line; head for the nearest highway ramp and stay on the highway; turn at every junction; break line of sight and then park; break line of sight and then keep moving away from the last sighting; and, in the search-area model only, break line of sight, park, and switch cars. The police follow one of three tactics: all units chase directly; some units aim ahead of the fugitive to cut them off; or direct chase with roadblocks placed on the road ahead.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{E1: routing.} For seven city sizes from 36 to 4,104 intersections we draw 400 random pairs of nodes and route each pair on both graphs, recording the number of nodes A* removes from its queue (``expansions''), the wall-clock time, and whether the two routes are the same sequence of nodes.
+
+\paragraph{E2: spawn counting.} We pin the spawn bubble over a stretch of the elevated highway and run 300\,s of traffic under each counting rule from the same seed, for ten seeds. After a 60\,s warm-up we sample once a second the number of ground-level cars within 60\,m of the highway's centre line, elsewhere in the bubble, and on the highway. Under straight-line counting we also log every \emph{wrong refusal}: a spot the straight-line rule declined that the road-distance rule would have filled. As a baseline for where spawn spots are at all, we log the position of every car created under road-distance counting.
+
+\paragraph{E3: chases.} We run a full factorial design: three knowledge models, five wanted levels, five escape plans (six in the search-area model) and three police tactics, with 40 chases per cell, for 9,600 chases. The 40 chases in every cell use the same 40 seeds, and a seed fixes the starting intersection and the surrounding traffic, so every configuration faces identical situations.
+
+\paragraph{E4: police speed.} Because the chase model's parameters are ours, we rerun three plans at three and five stars under line-of-sight police whose top speed ranges from 1.3 to 1.9 times the limit, bracketing the fugitive's 1.6, with the same 40 seeds.
+
+\paragraph{E5: weather.} We place 1,500 cars in the whole city and compare mean speed in dry and wet conditions over ten seeds. This checks only that the grip model has the expected sign and a plausible size.
+
+\paragraph{Statistics.} The simulator is deterministic, so the only randomness in E3 and E4 is the choice of the 40 starting situations, and chases that share a seed are not independent. We therefore treat the seed as the unit of analysis. Intervals are 95\% percentile bootstrap intervals \citep{bootstrap} from 10,000 resamples of the seeds; where every seed gives the same outcome the bootstrap has nothing to resample, and we report the exact binomial bound for 0 of 40 instead (an upper limit of 9\%). Comparisons are two-sided sign-flip permutation tests on the 40 per-seed differences in escape rate, with 100,000 random flips. We ran 19 such tests, chosen after looking at the data, and adjust them as one family with Holm's procedure \citep{holm}. E2 and E5 use paired $t$ intervals over ten seeds, and we also report how many seeds agree in direction. The analysis is exploratory: no hypothesis was registered in advance.
+
+\section{Results}
+
+\subsection{Routing: the saving is the ratio of the graph sizes}
+\label{sec:routing}
+
+\begin{table}[t]
+  \caption{Route search on the full road graph and on the decision graph, 400 random trips per city. Expansions are nodes removed from the A* queue, averaged per trip.}
+  \label{tab:routing}
+  \centering
+  \small
+  \begin{tabular}{rrrrrrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Nodes} & \multicolumn{3}{c}{Expansions per trip} & \multicolumn{2}{c}{Time per trip (ms)} & \\
+    \cmidrule(r){2-3} \cmidrule(r){4-6} \cmidrule(r){7-8}
+    Intersections & Full & Decision & Full & Decision & Saving & Full & Decision & Same route \\
+    \midrule
+    \tabin{tables/routing.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/routing}
+  \caption{(a) Search work grows with the city on both graphs at the same rate. (b) The saving in search work tracks the ratio of the two graphs' node counts and does not depend on city size.}
+  \label{fig:routing}
+\end{figure}
+
+Table~\ref{tab:routing} and Figure~\ref{fig:routing} give the result. The decision graph cut expansions by a factor of 8.5 to 9.2, and by 8.6 at the scale of the experiment city (2,042 expansions per trip against 237). The two routers returned the same node sequence in all 2,800 trips. The saving in wall-clock time was smaller in small cities, where the fixed cost of entering and leaving the decision graph matters, and reached about ten times in the largest; timings are from a single run and are indicative only.
+
+The saving is flat in city size, and the reason is visible in the table. A* expanded nearly the same share of whichever graph it searched, between 22\% and 36\% of the nodes, falling slowly as the city grew. The saving is therefore the ratio of the node counts, which ranged from 8.6 to 9.4. That ratio is set by the map's construction: with 100\,m blocks and a node every 20\,m, each stretch of road between two junctions contributes four interior nodes, and each intersection has about two such stretches to its name. A city with longer blocks or denser node spacing would save more; a dense downtown grid would save less. The decision graph does not change how search work scales with city size. The fitted exponent of expansions against graph size was 0.91 on both graphs.
+
+\subsection{Spawning: straight-line counting thins traffic around the overpass}
+\label{sec:spawn}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/spawn}
+  \caption{(a) Distance from the highway of wrong refusals under straight-line counting (outline), against the distance of every car spawned under road-distance counting (grey), which shows where spawn spots exist. (b) Ground-level cars within 60\,m of the highway under each rule. Grey lines are the ten seeds; blue is the mean.}
+  \label{fig:spawn}
+\end{figure}
+
+Straight-line counting produced a mean of 13,800 wrong refusals per 300\,s run (range 10,600 to 16,300). Road-distance counting produces none by definition. Sixty percent of the wrong refusals fell within 90\,m of the highway (54\% to 67\% across seeds). Spawn spots in general are not concentrated there: only 31\% of the cars created under road-distance counting appeared within 90\,m of it (Figure~\ref{fig:spawn}a). The excess sits on the streets 40 to 60\,m from the centre line, which is where the first streets parallel to the highway run, and which holds 32\% of the wrong refusals and 7\% of ordinary spawns.
+
+The effect on traffic is in Figure~\ref{fig:spawn}b. Streets within 60\,m of the highway carried 91.6 cars on average under straight-line counting against 119.1 under road-distance counting, a difference of $-27.4$ cars (95\% interval $-37.4$ to $-17.5$), or 23\% fewer, in nine of ten seeds. The miscount runs in both directions. Cars on the ground also made the highway look full, so the highway itself carried 12.5\% fewer cars ($-15.6$, interval $-25.3$ to $-5.9$). The bubble as a whole held 5.7\% fewer cars, and traffic away from the highway rose by 4.0\% as spawns the highway corridor refused landed elsewhere. A player on the highway would see thinner traffic both beside and around them than the designer's density target intended.
+
+\subsection{Chases: line of sight helps everyone, and helps hiding most}
+\label{sec:chases}
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[b]{0.52\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/knowledge}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.45\linewidth}
+    \caption{Escape rate by wanted level under the three knowledge models, pooled over the five escape plans common to all three (600 chases per point). Bands are 95\% seed-bootstrap intervals. The drop between three and four stars coincides with the helicopter joining.}
+    \label{fig:knowledge}
+  \end{minipage}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Escape rate (\%) by knowledge model, escape plan and wanted level, with 95\% seed-bootstrap intervals. Each cell is 120 chases (40 seeds by three police tactics); pooled rows are 600.}
+  \label{tab:escape}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llccccc}
+    \toprule
+    Police know & Escape plan & 1 star & 2 stars & 3 stars & 4 stars & 5 stars \\
+    \midrule
+    \tabin{tables/escape.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/plans}
+  \caption{Escape rate for each plan under each knowledge model. Intervals are in Table~\ref{tab:escape}.}
+  \label{fig:plans}
+\end{figure}
+
+\paragraph{Q3: what line of sight is worth.} Pooled over the five common plans, the escape rate was 46.8\% against omniscient police and 57.7\% against police who need line of sight (Figure~\ref{fig:knowledge}). The gain was present at every wanted level: 2.8 points at one star, 16.2 at two, 9.3 at three, 12.7 at four and 13.2 at five, all significant after adjustment (Table~\ref{tab:tests}). In relative terms the change is largest at the top, where omniscient police leave almost no way out: 2.3\% of five-star chases ended in escape (interval 0 to 5), against 15.5\% (10 to 21) with line of sight. Paired by situation, line of sight turned 385 of 3,000 chases from failures into escapes and 60 the other way.
+
+The gain is not shared equally (Table~\ref{tab:escape}, Figure~\ref{fig:plans}). Plans that rely on speed barely care what the police know at low wanted levels, because the police cannot catch the car either way. Hiding is the opposite. At two stars, parking out of sight worked in 7.5\% of chases against omniscient police and 60.8\% against line of sight, a difference of 53 points. Against omniscient police, hiding never worked at three stars or above.
+
+\paragraph{Hiding is still the worst plan.} Even with line of sight, hiding was the weakest plan at every level from two stars up, and it never worked at four or five stars (upper bound 9\%). The best plan at every level was the highway: 100\% at one and two stars, 92\% at three, 47\% at four and 41\% at five (interval 28 to 54). The highway beat hiding by 39 to 69 points at two to five stars. We did not isolate why, but the ordering of plans follows how much each relies on speed, and two features of the model make that plausible. A parked car has to survive a sweep of the streets around its last known position for the whole escape time, and from four stars a helicopter that sees over buildings joins the sweep. On the highway the same 1.6 to 1.5 speed ratio is worth the most in absolute terms (48 against 45\,m/s, where a street gives 17.6 against 16.5), and there are few junctions at which to be cut off.
+
+Failed chases end differently as the wanted level rises. At one and two stars most failures are timeouts, with the fugitive neither caught nor free after 150\,s. From three stars, most failures are the car being shot to zero health (548 of 740 at three stars, 1,415 of 1,721 at five). The steep drop between three and four stars in every panel coincides with the helicopter and a 40\% increase in damage per officer, both of which are our parameters.
+
+\paragraph{Q4: a search area takes hiding away, and a car swap gives it back.} Under the search-area model, hiding at two stars fell from 60.8\% to 24.2\%, and at one star from 95.8\% to 43.3\%, because a fugitive parked inside the circle is still wanted when the timer runs out. Plans that leave the area were unaffected: driving straight and breaking sight then moving gave the same outcome in every one of their 1,200 paired chases, and the highway plan differed in 2 of 600. Turning at every junction lost 5 to 7 points at one to three stars because it tends to stay inside the circle.
+
+Switching cars recovers the quiet option. It succeeded in 81.7\% of chases at one star and 80.0\% at two, against 43.3\% and 24.2\% for hiding in the same car, and 47.5\% against 5.0\% at three stars. It does not beat running: the highway plan was 44 points ahead at three stars, and from four stars the swap almost never worked (2.5\% and 0.8\%), because there is rarely a quiet 6\,s to make it. With a search area the pooled escape rate over the five common plans was 52.6\%, between the other two models, and the difference from line of sight is confined to one to three stars (Figure~\ref{fig:knowledge}).
+
+\begin{table}[t]
+  \caption{Planned comparisons. Difference in escape rate in percentage points, with Holm-adjusted $p$ from a sign-flip test over the 40 seeds. The smallest adjusted value attainable with 100,000 flips and 19 tests is 0.0002.}
+  \label{tab:tests}
+  \centering
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    Comparison & Difference & Adjusted $p$ \\
+    \midrule
+    \tabin{tables/tests.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Police tactics made little difference.} Pooled over everything else, cutting the fugitive off lowered the escape rate by 0.7 to 2.9 points relative to direct chase, and roadblocks by 0.4 to 1.4 points, depending on the knowledge model. In 88\% of situations all three tactics produced the same outcome. Our tactics are small variations on one pursuit routine, so this says more about our police than about tactics in general, but it means the results above are not driven by the choice of tactic.
+
+\subsection{Sensitivity to police speed}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/pace}
+  \caption{Escape rate against police top speed under line-of-sight police, 40 chases per point, with 95\% seed-bootstrap bands. The dotted line marks the fugitive's top speed.}
+  \label{fig:pace}
+\end{figure}
+
+Figure~\ref{fig:pace} shows the three plans as police top speed moves from well below the fugitive's to well above it. Faster police hurt the plans that rely on speed: at three stars, breaking sight and moving fell from 90\% to 60\%, and the highway from 100\% to 90\%. Hiding did not respond to police speed, staying between 18\% and 25\% at three stars and at 0\% at five. The ordering never changed. The highway remained the best of the three at every speed tested, including police 19\% faster than the fugitive, and hiding remained the worst. With 40 chases per point the intervals at five stars are wide (the highway's span roughly 20 to 55\%), so the sweep supports the ordering and not the exact values.
+
+\subsection{Weather}
+
+In a fixed population of 1,500 cars, mean speed fell from 45.4\,km/h in the dry to 36.2\,km/h in the rain, a drop of 9.1\,km/h (interval 8.6 to 9.6) or 20\%, in ten of ten seeds. The grip model has the expected sign. We make no claim about the size.
+
+\section{Discussion}
+
+\paragraph{What the decision graph is.} The result in Section~\ref{sec:routing} is modest and worth stating exactly. Contracting degree-two nodes is exact by construction, and it buys a constant factor equal to the number of road nodes per decision node. It does not improve how search scales, and stronger methods exist for that \citep{ch,hpastar}. Its appeal for a game is that it is nearly free: the coarse graph is built in one pass, needs no ordering heuristics, and can hide behind the same search interface as the full graph. A constant factor of eight or nine across thousands of routing requests is a meaningful saving for a system with a per-frame budget.
+
+\paragraph{What the overpass bug costs.} The miscount is not a rare corner case in our city. It fired about 46 times a second and moved the local density by a fifth. The general point is that any density rule defined by Euclidean distance leaks across vertical separation, and the fix is to measure along the graph the cars actually drive on. That fix costs a small bounded graph walk per candidate spot.
+
+\paragraph{What changes when police have to search.} Two things stand out. First, removing omniscience mostly changes \emph{which plans are viable}, and only secondarily how hard the game is. Fast plans work against either kind of police at low wanted levels and fail against either at high levels; the plan whose fate depends on police knowledge is hiding. A designer who wants stealth to be a real choice has to take omniscience away. Second, in our model that is not sufficient: hiding becomes possible and remains dominated, because nothing stops the fugitive from simply leaving. The search-area model shows how sharply further rules reshape the picture. A circle the fugitive must leave makes plain hiding much worse, and a description of the car creates a new stealth action, the swap, that works well at low wanted levels and not at high ones. Whether those are the trade-offs a shipped game presents depends on parameters we do not know.
+
+\section{Limitations}
+\label{sec:limits}
+
+\textbf{This is not a study of any shipped game.} The routing and spawning mechanisms follow a patent, and a patent is not evidence of implementation. The police models follow public descriptions that contain no numbers. Every radius, timer, speed, damage rate and unit count in the chase model is ours. The absolute escape rates are properties of those choices. The steep drop at four stars in particular is produced by our helicopter and damage settings.
+
+\textbf{Scripted fugitives.} Each escape plan is a fixed policy. A human player adapts, combines plans and uses terrain our fugitives ignore. The finding that hiding is dominated may reflect how simply our fugitive hides. We also tested only five wanted levels, where \emph{Grand Theft Auto VI} is reported to have six \citep{pressstart}.
+
+\textbf{One city and 40 situations.} All chases take place in one generated city, and each cell samples the same 40 starting points. The intervals describe uncertainty over starting situations in that city, not over cities. A different road layout, especially one without a highway, would change the plan ranking.
+
+\textbf{Limited sensitivity analysis.} We varied one parameter, police speed. Escape time, vision range, search-area radius, damage and swap time were not swept, and results for the search-area model in particular should be read as one point in a large space.
+
+\textbf{Exploratory statistics.} Comparisons were chosen after seeing the data. Most effects are far larger than the correction could matter for, but the one-star line-of-sight gain (2.8 points, adjusted $p = 0.035$) should be treated as tentative.
+
+\textbf{Simplified physics.} The world is two-dimensional with one elevated road. There are no pedestrians, no collisions between ambient cars, and no off-road driving.
+
+\section{Conclusion}
+
+Three mechanisms described in the public record of open-world game design were implemented and measured against the simpler alternatives they replace. A decision graph saves a constant factor of search work equal to the ratio of graph sizes and returns identical routes. Counting density by straight-line distance thins traffic around an overpass by about a fifth, and counting along the road removes the error. Police who must keep line of sight make escape more likely at every wanted level and make hiding possible, though in our model outrunning them remains the better plan; a search area and a car description shift the balance again. The simulator, the 9,600 chase records and the analysis code are public, and every parameter we chose is exposed so that others can test how far these conclusions bend.
+
+\begin{ack}
+This report accompanies an educational video and was not peer reviewed. The simulator, analysis and manuscript were prepared with the assistance of an AI coding assistant; the author directed the work and is responsible for its content. The project is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive, and uses none of their code or assets. No external funding was received.
+\end{ack}
+
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+\appendix
+
+\section{Model parameters}
+\label{app:params}
+
+\begin{table}[h]
+  \caption{Parameters of the simulator. All are our choices unless a source is cited in the text.}
+  \centering
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Group & Parameter & Value \\
+    \midrule
+    Time & Step & $\nicefrac{1}{30}$\,s \\
+    City & Blocks, block size, node spacing & $38 \times 27$, 100\,m, 20\,m \\
+         & Share of streets removed & 0.12 \\
+    Roads & Speed limit: street, ramp, arterial, highway & 11, 14, 17, 30\,m/s \\
+          & Lanes: street, ramp, arterial, highway & 1, 1, 2, 3 \\
+    Driving & Time headway, minimum gap & 1.2\,s, 2.5\,m \\
+            & Comfortable braking, firm braking & 2.6, 4.5\,m/s$^2$ \\
+            & Grip coefficient: dry, rain & 0.90, 0.55 \\
+    Spawning & Spawn ring, removal radius & 170 to 380\,m, 440\,m \\
+             & Counting window & 80\,m \\
+    Chase & Units at 1 to 5 stars & 2, 3, 5, 7, 9 \\
+          & Unseen time to escape & 10, 15, 22, 30, 40\,s \\
+          & Damage per officer with a shot (health per s) & 0, 1.5, 2.5, 3.5, 4.5 \\
+          & Roadblocks (roadblock tactic) & 0, 0, 1, 2, 3 \\
+          & Helicopter from & 4 stars \\
+          & Vision range, half-angle, close range & 95\,m, 0.65\,rad, 14\,m \\
+          & Shooting range & 45\,m \\
+          & Boxed in: range, duration & 9\,m, 2.5\,s \\
+          & Top speed: fugitive, police & 1.6\x, 1.5\x\ the limit \\
+          & Time limit & 150\,s \\
+    Search area & Radius at 1 to 5 stars & 140, 180, 230, 290, 360\,m \\
+                & Area goes cold after & 3 escape timers \\
+                & Car swap time, recognition range & 6\,s, 25\,m \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Reproducing the results}
+\label{app:repro}
+
+All commands run from the repository root after \texttt{npm install}. The routing benchmark writes to \texttt{out/}; the copy used here is in \texttt{data/}.
+
+\begin{table}[h]
+  \centering
+  \footnotesize
+  \begin{tabular}{lll}
+    \toprule
+    Experiment & Command & Output \\
+    \midrule
+    E1 routing & \texttt{npm run bench:routing} & \texttt{out/routing-bench.csv} \\
+    E2, E5 spawn, weather & \texttt{npm run paper-data -- 10} & \texttt{data/spawn-*.csv}, \texttt{weather.csv} \\
+    E3 chases & \texttt{npm run chases -- 40}, then \texttt{--merge} & \texttt{data/chase-results.csv} \\
+    E4 police speed & \texttt{npm run sweep -- 40} & \texttt{data/pace-sweep.csv} \\
+    Statistics, figures & \texttt{python3 paper/analysis.py} & \texttt{paper/results.txt} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The chase experiment takes the longest and can be split across processes with a shard argument (see the header of \texttt{scripts/batch-chases.ts}). Every number in this report appears in \texttt{paper/results.txt}.
+
+\section{Notes on sources}
+\label{app:sources}
+
+Each source in Section~\ref{sec:background} was opened and read on 28 November 2026. We record here what we looked for and did not find, so that the claims in this report are not read as stronger than they are.
+
+\begin{itemize}
+  \item The patent does not name a game and does not describe police behaviour. Its worked examples do not fix a search algorithm.
+  \item The \emph{Grand Theft Auto V} wiki gives no escape times in seconds. It places helicopters at three stars; ours arrive at four, which is our choice.
+  \item The statement that a switched car is not recognised by police is the reporting outlet's description of the interview and not a direct quotation \citep{gamesradar}.
+  \item The Heat-area interview gives no radius and no timer \citep{techmymoney}.
+  \item We found community claims about the route search used in older games in the series and about spawn and search radii in \emph{Grand Theft Auto V} that we could not trace to a primary source. They are not used.
+\end{itemize}
+
+\end{document}

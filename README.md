@@ -123,3 +123,6 @@ A third police mode, `heat`, is this project's reading of two changes Rockstar h
 
 The plans that keep moving score the same as in `search` mode, because they leave the search area anyway.
 
+## Paper
+
+The full write-up, with methods, statistics and limitations, is in [`paper/paper.pdf`](paper/paper.pdf). See `paper/README.md` to rebuild it from the data.

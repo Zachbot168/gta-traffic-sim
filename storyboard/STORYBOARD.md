@@ -21,7 +21,7 @@ Generated from `storyboard/shots.ts` by `npm run storyboard`. Edit the shot list
 | L1-02 | 1:16 | 14 | The honest way to do it is to simulate every car on every street, all the time. For a map this size that's well over a thousand cars nobody is looking at. | Same drive, continuing. | My sim |
 | L1-03 | 1:30 | 12 | The patent has a section on how games usually cheat here, and one line will sound familiar. Cars that fade out of existence as the player approaches. | Short patent quote as a card. | Patent |
 | L1-04 | 1:42 | 10 | So let's zoom out. | The reveal. The camera pulls back from the car to the whole city. Hold in silence. | My sim |
-| L1-05 | 1:52 | 12 | That's all of it. A bubble of traffic about 380 meters across, in a city ten times that wide. Everything outside it is empty road. | Whole city. The bubble outline switches on, with a live count of cars. | My sim |
+| L1-05 | 1:52 | 12 | That's all of it. A bubble of traffic about 760 meters across, in a city five times that wide. Everything outside it is empty road. | Whole city. The bubble outline switches on, with a live count of cars. | My sim |
 | L1-06 | 2:04 | 14 | Drive anywhere and the bubble comes with you. Cars get created just ahead of you and deleted just behind you. From the driver's seat, it looks like a full city. | Half zoom, following the car, so you can see traffic appear at the front edge and vanish at the back. | My sim |
 | L1-07 | 2:18 | 11 | So the game only has to get a few hundred cars right. Which raises the next question. What are those cars actually doing? | Push back in to street level. | My sim |
 
@@ -99,13 +99,13 @@ Generated from `storyboard/shots.ts` by `npm run storyboard`. Edit the shot list
 | G-03 | 12:31 | 19 | Same chase as before, same hiding spot. Last time the timer ran out and I was free. This time I'm still inside the search area, so they keep looking. And they find me. | The hiding chase again, now with a dashed search area. The timer runs out, the car is still inside the area, and a unit finds it. | My sim |
 | G-04 | 12:50 | 22 | So here's a sixth plan. Break line of sight, park, and switch cars. It takes a few seconds, and I have to stay unseen the whole time. Once it's done, that ampersand is me, and unless an officer gets close, I'm just traffic. | The car parks out of sight, a switching-cars timer counts up, the @ becomes an &, and it drives away. | My sim |
 | G-05 | 13:12 | 11 | The numbers. With a search area, hiding at two stars drops from about sixty percent to twenty four. At three stars it is five. | Chart: hiding with the timer only, then with the search area added. | My sim |
-| G-06 | 13:23 | 24 | Switching cars brings the quiet option back. Eighty percent at two stars, against twenty four for just hiding. The fast plans don't change at all, because they leave the search area anyway. And running still wins. From four stars up, switching almost never works. There's rarely a quiet moment long enough to make the switch. | Chart: six plans against the search area and car description. Hiding first, then switching cars well above it, then the fast plans on top. | My sim |
+| G-06 | 13:23 | 23 | Switching cars brings the quiet option back. Eighty percent at two stars, against twenty four for just hiding. The fast plans barely change, because they leave the search area anyway. And running still wins. From four stars up, switching almost never works. There's rarely a quiet moment long enough to make the switch. | Chart: six plans against the search area and car description. Hiding first, then switching cars well above it, then the fast plans on top. | My sim |
 
-## Close (from 13:47)
+## Close (from 13:46)
 
 | Shot | At | Secs | Narration | On screen | Tag |
 |---|---|---|---|---|---|
-| C-01 | 13:47 | 19 | So that's what I found. Traffic is mostly cars with nowhere to be, living in a bubble that follows you around. Police that have to search are what make hiding possible. And a search area takes it away again, unless you change cars. | The bubble drifting through the empty city. | My sim |
-| C-03 | 14:06 | 26 | The whole thing runs in your browser and the code is open. Links and every source are in the description. See if you can beat forty one percent. | A five-star highway run that gets away. End screen goes over this. | My sim |
+| C-01 | 13:46 | 19 | So that's what I found. Traffic is mostly cars with nowhere to be, living in a bubble that follows you around. Police that have to search are what make hiding possible. And a search area takes it away again, unless you change cars. | The bubble drifting through the empty city. | My sim |
+| C-03 | 14:05 | 26 | The whole thing runs in your browser and the code is open. I also wrote all of this up as a paper, with the methods, the statistics and everything I cut from this video. That and every source are linked in the description. See if you can beat forty one percent. | A five-star highway run that gets away. End screen goes over this. | My sim |
 
-Total: 60 shots, 14:32 of footage, 1843 words of narration.
+Total: 60 shots, 14:31 of footage, 1864 words of narration.

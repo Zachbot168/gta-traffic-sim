@@ -1,0 +1,110 @@
+\begin{thebibliography}{15}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Botea et~al.(2004)Botea, M{\"u}ller, and Schaeffer]{hpastar}
+A.~Botea, M.~M{\"u}ller, and J.~Schaeffer.
+\newblock Near optimal hierarchical path-finding.
+\newblock \emph{Journal of Game Development}, 1\penalty0 (1):\penalty0 7--28,
+  2004.
+
+\bibitem[{Cfx.re}(2026)]{natives}
+{Cfx.re}.
+\newblock {TASK\_VEHICLE\_DRIVE\_WANDER}, in the citizenfx/natives reference.
+\newblock
+  \url{https://github.com/citizenfx/natives/blob/master/TASK/TaskVehicleDriveWander.md}.
+  Accessed 28 November 2026, 2026.
+
+\bibitem[Dijkstra(1959)]{dijkstra}
+E.~W. Dijkstra.
+\newblock A note on two problems in connexion with graphs.
+\newblock \emph{Numerische Mathematik}, 1:\penalty0 269--271, 1959.
+
+\bibitem[{DurtyFree}(2026)]{dumps}
+{DurtyFree}.
+\newblock gta-v-data-dumps.
+\newblock \url{https://github.com/DurtyFree/gta-v-data-dumps}. Accessed 28
+  November 2026, 2026.
+
+\bibitem[Efron(1979)]{bootstrap}
+B.~Efron.
+\newblock Bootstrap methods: Another look at the jackknife.
+\newblock \emph{The Annals of Statistics}, 7\penalty0 (1):\penalty0 1--26,
+  1979.
+
+\bibitem[{GamesRadar+}(2026)]{gamesradar}
+{GamesRadar+}.
+\newblock Report on {Rob Nelson}'s interview with {IGN} about the {Grand Theft
+  Auto VI} wanted system.
+\newblock 27 August 2026.
+  \url{https://www.gamesradar.com/games/grand-theft-auto/gta-6-wanted-system-goes-up-to-6-stars-and-lets-police-track-your-face-your-clothes-and-your-car/},
+  2026.
+
+\bibitem[Geisberger et~al.(2008)Geisberger, Sanders, Schultes, and Delling]{ch}
+R.~Geisberger, P.~Sanders, D.~Schultes, and D.~Delling.
+\newblock Contraction hierarchies: Faster and simpler hierarchical routing in
+  road networks.
+\newblock In \emph{Experimental Algorithms, 7th International Workshop, WEA
+  2008}, volume 5038 of \emph{Lecture Notes in Computer Science}, pages
+  319--333. Springer, 2008.
+
+\bibitem[{GTA Wiki}(2026)]{gtawiki}
+{GTA Wiki}.
+\newblock Wanted level in {GTA V}.
+\newblock \url{https://gta.wiki/wiki/Wanted_Level_in_GTA_V}. Accessed 28
+  November 2026, 2026.
+
+\bibitem[Hart et~al.(1968)Hart, Nilsson, and Raphael]{astar}
+P.~E. Hart, N.~J. Nilsson, and B.~Raphael.
+\newblock A formal basis for the heuristic determination of minimum cost paths.
+\newblock \emph{IEEE Transactions on Systems Science and Cybernetics},
+  4\penalty0 (2):\penalty0 100--107, 1968.
+
+\bibitem[Holm(1979)]{holm}
+S.~Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0
+  65--70, 1979.
+
+\bibitem[Parr and Hynd(2020)]{patent}
+S.~Parr and D.~Hynd.
+\newblock System and method for virtual navigation in a gaming environment.
+\newblock US Patent Application Publication US 2020/0338450 A1, assigned to
+  Take-Two Interactive Software, Inc. Filed 24 April 2019, published 29 October
+  2020, granted 27 July 2021 as US 11,071,916.
+  \url{https://patents.google.com/patent/US20200338450A1/en}, 2020.
+
+\bibitem[{Press Start}(2026)]{pressstart}
+{Press Start}.
+\newblock Guide to the wanted system in {Grand Theft Auto VI}, quoting {David
+  Hynd} of {Rockstar Games}.
+\newblock 18 November 2026.
+  \url{https://press-start.com.au/guides/2026/11/18/how-gta-6s-reinvented-wanted-system-works-and-how-to-stay-out-of-trouble/},
+  2026.
+
+\bibitem[{Tech My Money}(2026)]{techmymoney}
+{Tech My Money}.
+\newblock Report on {Rob Nelson}'s interview with {Famitsu} about the {Grand
+  Theft Auto VI} heat system.
+\newblock 19 November 2026.
+  \url{https://techmymoney.com/2026/11/19/gta-6-heat-system-cops/?amp=1}, 2026.
+
+\bibitem[{TechRadar Gaming}(2026)]{techradar}
+{TechRadar Gaming}.
+\newblock Interview report on the design of the {Grand Theft Auto VI} wanted
+  system, quoting {David Hynd}.
+\newblock 2026.
+  \url{https://techradar.com/gaming/gta-6-dev-says-rockstar-designed-the-wanted-system-so-players-feel-the-seriousness-of-your-actions-complete-with-competent-pursuit-behaviours-at-times-we-use-unfit-cop-types-that-are-easy-to-get-away-from-who-might-give-up-when-chasing-you},
+  2026.
+
+\bibitem[Treiber et~al.(2000)Treiber, Hennecke, and Helbing]{idm}
+M.~Treiber, A.~Hennecke, and D.~Helbing.
+\newblock Congested traffic states in empirical observations and microscopic
+  simulations.
+\newblock \emph{Physical Review E}, 62:\penalty0 1805, 2000.
+\newblock arXiv:cond-mat/0002177.
+
+\end{thebibliography}
