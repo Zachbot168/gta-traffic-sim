@@ -18,7 +18,7 @@ for (const shot of SHOTS) {
   const d = duration(shot);
   const tag = shot.tag ? (Array.isArray(shot.tag) ? shot.tag.join(', ') : shot.tag) : '';
   out.push(`| ${shot.id} | ${clock(t)} | ${d} | ${shot.vo} | ${shot.onScreen} | ${tag} |`);
-  json.push({ id: shot.id, section, at: clock(t), seconds: d, vo: shot.vo, onScreen: shot.onScreen, tag, kind: shot.kind });
+  json.push({ id: shot.id, section, at: clock(t), seconds: d, fixed: shot.seconds ?? null, vo: shot.vo, onScreen: shot.onScreen, tag, kind: shot.kind });
   t += d;
   total += words(shot.vo);
 }

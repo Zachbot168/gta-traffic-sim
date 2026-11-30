@@ -10,7 +10,7 @@
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { buildScene, STAGES, type Scene, type Stage } from '../src/app/stages';
 import { ESCAPE_TIME, SWAP_TIME } from '../src/sim/chase';
 import { drawChart, layoutCharts } from '../src/render/charts';
@@ -20,6 +20,8 @@ import { SHORTS } from '../storyboard/shorts';
 import { SHOTS as VIDEO_SHOTS } from '../storyboard/shots';
 import { duration, type Cam, type CamMove, type Shot, type SimShot } from '../storyboard/types';
 
+const TIMING_FILE = 'storyboard/timing.json';
+const TIMING: Record<string, number> = existsSync(TIMING_FILE) ? JSON.parse(readFileSync(TIMING_FILE, 'utf8')) : {};
 const args = process.argv.slice(2);
 const preview = args.includes('--preview');
 const shardArg = args.includes('--shard') ? args[args.indexOf('--shard') + 1]! : '0/1';
@@ -231,7 +233,8 @@ for (const shot of SHOTS) {
     if (shot.kind === 'split' || (shot.kind === 'sim' && !shot.continues)) carried = null;
     continue;
   }
-  const seconds = duration(shot);
+  // Once the voiceover exists, clip lengths follow the audio (scripts/assemble.py writes the file).
+  const seconds = TIMING[shot.id] ?? duration(shot);
   const frames = Math.round(seconds * FPS);
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d') as unknown as Ctx;
