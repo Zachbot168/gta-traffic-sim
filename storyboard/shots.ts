@@ -173,7 +173,7 @@ export const SHOTS: Shot[] = [
     section: 'Hook',
     kind: 'sim',
     stage: '4b',
-    vo: "I've built software at NASA and at Shopify. So I read it, rebuilt it as a little 2D city, added police, and ran more than nine thousand chases to see what changes when the cops have to search.",
+    vo: "I'm an ex NASA and Shopify engineer. So I read it, rebuilt it as a little 2D city, added police, and ran more than nine thousand chases to see what changes when the cops have to search.",
     onScreen: 'Street level, then a fast pull back to the whole city.',
     tag: 'My sim',
     overlays: { bubble: false },
