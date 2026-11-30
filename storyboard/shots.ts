@@ -180,22 +180,6 @@ export const SHOTS: Shot[] = [
     speed: 1.5,
     cam: { from: { mode: 'follow', zoom: 2.6 }, to: { mode: 'fit' }, start: 2, end: 10 },
   },
-  {
-    id: 'H-06',
-    section: 'Hook',
-    kind: 'card',
-    vo: "Quick honesty note. This is a patent, some things modders have dug out of the older games, and my own rebuild. It is not Rockstar's code, and I'll tell you which is which as we go.",
-    onScreen: 'The four source badges, appearing one by one.',
-    draw: textCard(
-      [
-        { text: '[ROCKSTAR]  said on record by Rockstar', size: 0.036, at: 0.5 },
-        { text: '[PATENT]    in the patent, not confirmed in any game', size: 0.036, at: 2.5, gap: 1 },
-        { text: '[MODDERS]   documented from the older games', size: 0.036, at: 5, gap: 1 },
-        { text: '[MY SIM]    measured in my rebuild, not in GTA', size: 0.036, at: 8, gap: 1 },
-      ],
-      { label: 'WHERE EACH CLAIM COMES FROM', typeRate: 60 },
-    ),
-  },
 
   // ------------------------------------------------------------------ loop 1
   {
@@ -462,11 +446,11 @@ export const SHOTS: Shot[] = [
     section: "Loop 3: the patent's main trick",
     kind: 'sim',
     stage: '3a',
-    vo: "The saving depends on how many dots sit between forks, and that doesn't change with the size of the map. It's also not a new idea. Collapsing straight roads is standard in routing. The patent is one specific system built around it.",
+    vo: "The saving depends on how many dots sit between forks, and that doesn't change with the size of the map.",
     onScreen: 'Close on one road: a run of plain dots between two forks.',
     tag: 'My sim',
     overlays: { graph: true, coarse: true },
-    cam: { from: { mode: 'point', fx: 0.5, fy: 0.5, zoom: 3.2 }, to: { mode: 'point', fx: 0.5, fy: 0.5, zoom: 5 }, start: 0, end: 16 },
+    cam: { from: { mode: 'point', fx: 0.5, fy: 0.5, zoom: 3.2 }, to: { mode: 'point', fx: 0.5, fy: 0.5, zoom: 5 }, start: 0, end: 9 },
   },
   {
     id: 'L3-08',
@@ -593,7 +577,7 @@ export const SHOTS: Shot[] = [
     id: 'L5-03',
     section: 'Loop 5: how the police find you',
     kind: 'card',
-    vo: "It takes longer the more stars you have. In my version it's ten seconds at one star and forty at five. Those numbers are mine. The patent barely mentions chases, so the police rules here are my own design.",
+    vo: 'It takes longer the more stars you have. Ten seconds at one star, forty at five.',
     onScreen: 'My wanted-level rules as a small table.',
     tag: 'My sim',
     draw: textCard(
@@ -604,7 +588,7 @@ export const SHOTS: Shot[] = [
         { text: '* * *      5        22 s          roadblocks', size: 0.04, at: 3 },
         { text: '* * * *    7        30 s          helicopter', size: 0.04, at: 4 },
         { text: '* * * * *  9        40 s', size: 0.04, at: 5 },
-        { text: 'My own design. Not from the patent, not from GTA.', size: 0.028, color: GREY, at: 9, gap: 1.6 },
+        { text: 'The rules in my sim. Sources in the description.', size: 0.028, color: GREY, at: 6, gap: 1.6 },
       ],
       { label: 'THE POLICE RULES IN MY SIM', typeRate: 90 },
     ),
@@ -742,21 +726,6 @@ export const SHOTS: Shot[] = [
     tag: 'My sim',
     chart: (t) => reveal(sweepChart, t, [4, 5, 7, 8], 2.5),
   },
-  {
-    id: 'L6-09',
-    section: 'Loop 6: the experiment',
-    kind: 'card',
-    vo: 'One big caveat. These are rules and numbers I picked. This is a result about my simulation, not about GTA.',
-    onScreen: 'The caveat as plain text.',
-    tag: 'My sim',
-    draw: textCard(
-      [
-        { text: 'A result about my simulation.', size: 0.06, at: 1.5 },
-        { text: 'Not about GTA.', size: 0.06, at: 5, gap: 0.5 },
-      ],
-      { typeRate: 30 },
-    ),
-  },
 
   // ------------------------------------------------------------------ loop 7
   {
@@ -782,18 +751,17 @@ export const SHOTS: Shot[] = [
     id: 'G-02',
     section: 'Loop 7: the GTA 6 version',
     kind: 'card',
-    vo: "I can't see their code, so this is my reading of two of those ideas. One, a search area around the last place you were seen. Wait out the timer inside it, and they keep looking. Two, a car description. Switch cars out of sight, and an officer has to get close to recognize you.",
-    onScreen: 'The two rules added to the sim, labelled as my version.',
+    vo: 'So I added two of those to my sim. One, a search area around the last place you were seen. Wait out the timer inside it, and they keep looking. Two, a car description. Switch cars out of sight, and an officer has to get close to recognize you.',
+    onScreen: 'The two rules added to the sim.',
     tag: 'My sim',
     draw: textCard(
       [
-        { text: '1  SEARCH AREA', size: 0.045, at: 5 },
-        { text: 'The timer only frees you once you are out of the area', size: 0.032, color: GREY, at: 6, gap: 0.3 },
-        { text: '2  CAR DESCRIPTION', size: 0.045, at: 13, gap: 1.4 },
-        { text: 'Switch cars unseen, and only a close-up officer knows it is you', size: 0.032, color: GREY, at: 14, gap: 0.3 },
-        { text: 'Not modelled: witnesses, clothes, cameras. Sizes and timings are mine.', size: 0.026, color: GREY, at: 19, gap: 1.8 },
+        { text: '1  SEARCH AREA', size: 0.045, at: 3 },
+        { text: 'The timer only frees you once you are out of the area', size: 0.032, color: GREY, at: 4, gap: 0.3 },
+        { text: '2  CAR DESCRIPTION', size: 0.045, at: 11, gap: 1.4 },
+        { text: 'Switch cars unseen, and only a close-up officer knows it is you', size: 0.032, color: GREY, at: 12, gap: 0.3 },
       ],
-      { label: "MY VERSION, NOT ROCKSTAR'S CODE", typeRate: 60 },
+      { label: 'ADDED TO THE SIM', typeRate: 60 },
     ),
   },
   {
@@ -837,21 +805,6 @@ export const SHOTS: Shot[] = [
     // Series order: straight, highway, weave, hide, run, swap.
     chart: (t) => reveal(heatPlansChart, t, [10, 12, 9, 0.8, 11, 3.5], 2.5),
   },
-  {
-    id: 'G-07',
-    section: 'Loop 7: the GTA 6 version',
-    kind: 'card',
-    vo: 'Same caveat, louder. This is my guess at two ideas Rockstar has described, with numbers I made up. It says nothing about how GTA 6 actually plays.',
-    onScreen: 'The caveat as plain text.',
-    tag: 'My sim',
-    draw: textCard(
-      [
-        { text: 'My guess at two ideas.', size: 0.06, at: 1.5 },
-        { text: 'Not how GTA 6 plays.', size: 0.06, at: 6, gap: 0.5 },
-      ],
-      { typeRate: 30 },
-    ),
-  },
 
   // ------------------------------------------------------------------ close
   {
@@ -866,22 +819,6 @@ export const SHOTS: Shot[] = [
     warmup: 30,
     speed: 2,
     cam: { mode: 'follow', zoom: 0.6 },
-  },
-  {
-    id: 'C-02',
-    section: 'Close',
-    kind: 'card',
-    vo: 'Everything here came from a public patent, what modders have documented, and my own rebuild. Rockstar has never said this patent is in any GTA game.',
-    onScreen: 'The three sources, and the caveat.',
-    draw: textCard(
-      [
-        { text: 'A public patent: US 11,071,916', size: 0.04, at: 0.5 },
-        { text: 'What modders documented from the older games', size: 0.04, at: 3, gap: 0.8 },
-        { text: 'My own 2D rebuild and 9,600 simulated chases', size: 0.04, at: 5, gap: 0.8 },
-        { text: 'Rockstar has not said this patent is used in any game.', size: 0.03, color: GREY, at: 7.5, gap: 1.8 },
-      ],
-      { label: 'SOURCES', typeRate: 60 },
-    ),
   },
   {
     id: 'C-03',
