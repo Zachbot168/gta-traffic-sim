@@ -7,7 +7,8 @@ Voice files live in recordings/voice/<shot id>.m4a (or .wav). For each one this 
   1. trims the silence at both ends, removes hum and hiss, and levels the voice,
   2. writes storyboard/timing.json so each clip is as long as its line,
   3. re-records the clips for those sections at the new lengths,
-  4. lays the voice over each clip and joins them into deliver/<section>.mp4.
+  4. lays the voice over each clip and joins them into deliver/<section>.mp4,
+  5. and, once every section exists, joins those into deliver/full-video.mp4.
 Shots with no voice file yet keep their script timing and stay silent.
 Needs ffmpeg and the same setup as `npm run record`.
 """
@@ -99,6 +100,19 @@ def main() -> None:
         run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(PARTS / "list.txt"), "-c", "copy", str(out))
         total = length(out)
         print(f"  -> {out.relative_to(ROOT)}  {math.floor(total / 60)}:{total % 60:04.1f}")
+
+    # Once every section has been cut, join them into the full video.
+    cuts = [DELIVER / f"{slug(name)}.mp4" for name in sections]
+    if all(c.exists() for c in cuts):
+        (PARTS / "full.txt").write_text("".join(f"file '{c}'\n" for c in cuts))
+        full = DELIVER / "full-video.mp4"
+        run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(PARTS / "full.txt"), "-c", "copy", "-movflags", "+faststart", str(full))
+        total = length(full)
+        print(f"full video -> {full.relative_to(ROOT)}  {math.floor(total / 60)}:{total % 60:04.1f}")
+        at = 0.0
+        for name, c in zip(sections, cuts):
+            print(f"  {math.floor(at / 60)}:{math.floor(at % 60):02d}  {name}")
+            at += length(c)
 
 
 if __name__ == "__main__":
