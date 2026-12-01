@@ -292,7 +292,7 @@ for (const shot of SHOTS) {
       // Cars move in real time; the route-search replay is an animation, so it follows the voice.
       if (frame > 0) state.advance(speed / FPS, (shot.searchSpeed ?? 1) * (t - last));
       last = t;
-      if (wanted && shot.cutaway && t < shot.cutaway.until) {
+      if (wanted && shot.cutaway && t >= (shot.cutaway.from ?? 0) && t < shot.cutaway.until) {
         shot.cutaway.draw(ctx, t, W, H);
       } else if (wanted) {
         state.draw(ctx, W, H, state.camera(shot.cam, t, W, H));
