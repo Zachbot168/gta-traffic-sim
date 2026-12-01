@@ -5,10 +5,11 @@
 import chaseResults from '../src/app/chase-results.json';
 import paceSweep from '../src/app/pace-sweep.json';
 import routingBench from '../src/app/routing-bench.json';
+import { fivePlans, meetZach, overpassClerk, parkedAndFound } from './stickmen';
 import { cityChase, heatCharts, knowledgeCharts, none, resultCharts, STAGES, world, type Stage } from '../src/app/stages';
 import type { ChartSpec, Series } from '../src/render/charts';
 import type { ChaseConfig } from '../src/sim/chase';
-import { numberCard, overpassDiagram, textCard } from './cards';
+import { numberCard, textCard } from './cards';
 import { densityExplainer, forkMapExplainer, lineOfSightExplainer, routeSearchExplainer } from './explainers';
 import type { Shot } from './types';
 
@@ -116,13 +117,11 @@ export const SHOTS: Shot[] = [
   {
     id: 'H-01',
     section: 'Hook',
-    kind: 'sim',
-    stage: hideFromPsychics,
+    kind: 'card',
     vo: "If you've ever parked behind a building in GTA, sure the cops had lost you, and watched them drive straight to you anyway, you weren't imagining it.",
-    onScreen: 'A two-star chase. The car breaks line of sight and parks. Police drive straight to it.',
+    onScreen: 'Stick-figure scene: a car parks past a building, "lost them", and a police car drives straight to it.',
     tag: 'My sim',
-    seconds: 14,
-    speed: 1.2,
+    draw: parkedAndFound(),
   },
   {
     id: 'H-02',
@@ -174,11 +173,12 @@ export const SHOTS: Shot[] = [
     kind: 'sim',
     stage: '4b',
     vo: "I'm Zach, an ex NASA and Shopify engineer. I read it, rebuilt it as a little 2D city, added police, and ran more than nine thousand chases to see what changes when the cops have to search.",
-    onScreen: 'Street level, then a fast pull back to the whole city.',
+    onScreen: 'Stick figure waving, with a rocket for NASA and a shopping bag for Shopify. Then street level and a fast pull back to the whole city.',
     tag: 'My sim',
     overlays: { bubble: false },
     speed: 1.5,
-    cam: { from: { mode: 'follow', zoom: 2.6 }, to: { mode: 'fit' }, start: 2, end: 10 },
+    cutaway: { draw: meetZach(), until: 3.3 },
+    cam: { from: { mode: 'follow', zoom: 2.6 }, to: { mode: 'fit' }, start: 3.6, end: 10 },
   },
 
   // ------------------------------------------------------------------ loop 1
@@ -492,9 +492,9 @@ export const SHOTS: Shot[] = [
     section: 'Loop 4: the overpass bug',
     kind: 'card',
     vo: 'The obvious way to count nearby is a straight line distance. The patent shows why that breaks. A car up on a highway overpass gets counted as if it were on the street underneath, even though the two roads never connect.',
-    onScreen: 'My diagram of the patent example: a highway car lands inside the street\'s counting circle.',
+    onScreen: 'Stick-figure clerk counting cars inside a circle. A car on the overpass above gets counted as if it were on his street.',
     tag: 'Patent',
-    draw: overpassDiagram(),
+    draw: overpassClerk(),
   },
   {
     id: 'L4-03',
@@ -631,18 +631,9 @@ export const SHOTS: Shot[] = [
     section: 'Loop 5: how the police find you',
     kind: 'card',
     vo: 'I came up with five ways to run. Head for the highway. Floor it in a straight line. Break line of sight and keep moving. Turn at every junction. Or break line of sight and hide. Pick one now.',
-    onScreen: 'The five plans, listed one by one. Hold on the full list.',
+    onScreen: 'Five small scenes, one per plan, appearing as each is named. Then PICK ONE.',
     tag: 'My sim',
-    draw: textCard(
-      [
-        { text: '1  Head for the highway', size: 0.05, at: 2.2 },
-        { text: '2  Floor it in a straight line', size: 0.05, at: 4, gap: 0.7 },
-        { text: '3  Break line of sight, keep moving', size: 0.05, at: 6, gap: 0.7 },
-        { text: '4  Turn at every junction', size: 0.05, at: 9, gap: 0.7 },
-        { text: '5  Break line of sight, then hide', size: 0.05, at: 11, gap: 0.7 },
-      ],
-      { label: 'FIVE WAYS TO RUN', typeRate: 60 },
-    ),
+    draw: fivePlans(),
   },
 
   // ------------------------------------------------------------------ loop 6

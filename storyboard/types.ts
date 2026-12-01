@@ -57,6 +57,8 @@ export interface Caption {
 
 export interface SimShot extends Base {
   kind: 'sim';
+  /** A drawn scene shown in place of the simulation until this many seconds in. The sim keeps running underneath. */
+  cutaway?: { draw: (ctx: CanvasRenderingContext2D, t: number, w: number, h: number) => void; until: number };
   /** A stage key, or a custom stage built for this shot. */
   stage: string | Stage;
   /** Start from the previous shot's world instead of rebuilding it. */
