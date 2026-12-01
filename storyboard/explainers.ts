@@ -88,11 +88,16 @@ export function routeSearchExplainer(): Draw {
       const n = nodes.find((x) => x.id === id)!;
       return { x: n.x * w, y: n.y * h * 0.92 + h * 0.04 };
     };
-    const START = 3;
-    const STEP = 3;
-    const k = Math.min(steps.length, Math.max(0, Math.floor((t - START) / STEP) + 1));
+    // Timed to the line at 2.5 words a second: "Start at A" lands at 6 s, the visits run through
+    // "each step, visit the cheapest dot...", B is reached as "when you reach B" is said, and the
+    // route is traced on "trace back". The A-star sentence plays over the finished picture.
+    const START = 6;
+    const REACHED = 15.2;
+    const TRACED = 16.4;
+    const STEP = (REACHED - START) / (steps.length - 1);
+    const k = Math.min(steps.length, Math.max(0, Math.floor((t - START) / STEP + 1e-6) + 1));
     const state = t < START ? null : steps[k - 1]!;
-    const finished = k === steps.length && t > START + steps.length * STEP;
+    const finished = k === steps.length && t > TRACED;
     const onPath = (a: string, b: string) => finished && path.some((p, i) => (p === a && path[i + 1] === b) || (p === b && path[i + 1] === a));
 
     for (const [a, b, len] of edges) {
@@ -149,11 +154,14 @@ export function forkMapExplainer(): Draw {
     const sum = lengths.reduce((a, b) => a + b, 0);
     const xs = [x0];
     for (const len of lengths) xs.push(xs[xs.length - 1]! + ((x1 - x0) * len) / sum);
-    const WALK0 = 2.5;
-    const WALK1 = 10.5;
+    // Timed to the line at 2.5 words a second: the walk runs under "walk along it and add up the
+    // length of every piece", the dots fade on "throw away the dots in the middle", and the single
+    // link appears on "keep a single link".
+    const WALK0 = 4.8;
+    const WALK1 = 9.4;
     const walked = clamp01((t - WALK0) / (WALK1 - WALK0)) * lengths.length;
-    const fade = clamp01((t - 12) / 2.5);
-    const merged = t > 14.5;
+    const fade = clamp01((t - 9.8) / 2.4);
+    const merged = t > 12.8;
 
     // Stubs of the side roads, so the two ends read as forks.
     ctx.strokeStyle = DIM;

@@ -21,7 +21,35 @@ import { SHOTS as VIDEO_SHOTS } from '../storyboard/shots';
 import { duration, type Cam, type CamMove, type Shot, type SimShot } from '../storyboard/types';
 
 const TIMING_FILE = 'storyboard/timing.json';
-const TIMING: Record<string, number> = existsSync(TIMING_FILE) ? JSON.parse(readFileSync(TIMING_FILE, 'utf8')) : {};
+interface Timing {
+  seconds: number;
+  /** Pairs of (seconds into the clip, seconds into the shot as designed). */
+  anchors?: [number, number][];
+}
+const TIMING: Record<string, Timing> = existsSync(TIMING_FILE) ? JSON.parse(readFileSync(TIMING_FILE, 'utf8')) : {};
+
+/**
+ * Shots are designed against an even read of the line. Once the voice is recorded, this maps
+ * clip time to design time so that camera moves, animation steps and events land on the words.
+ * The simulation itself always runs in real time.
+ */
+function clock(id: string): (t: number) => number {
+  const a = TIMING[id]?.anchors;
+  if (!a || a.length < 2) return (t) => t;
+  return (t) => {
+    if (t <= a[0]![0]) return a[0]![1];
+    for (let i = 1; i < a.length; i++) {
+      const [t1, s1] = a[i]!;
+      if (t <= t1) {
+        const [t0, s0] = a[i - 1]!;
+        return s0 + ((t - t0) / (t1 - t0)) * (s1 - s0);
+      }
+    }
+    const [tn, sn] = a[a.length - 1]!;
+    return sn + (t - tn);
+  };
+}
+
 const args = process.argv.slice(2);
 const preview = args.includes('--preview');
 const shardArg = args.includes('--shard') ? args[args.indexOf('--shard') + 1]! : '0/1';
@@ -234,7 +262,8 @@ for (const shot of SHOTS) {
     continue;
   }
   // Once the voiceover exists, clip lengths follow the audio (scripts/assemble.py writes the file).
-  const seconds = TIMING[shot.id] ?? duration(shot);
+  const seconds = TIMING[shot.id]?.seconds ?? duration(shot);
+  const designTime = clock(shot.id);
   const frames = Math.round(seconds * FPS);
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d') as unknown as Ctx;
@@ -256,9 +285,13 @@ for (const shot of SHOTS) {
     if (shot.overlays) Object.assign(state.scene.overlays, shot.overlays);
     const pending = [...(shot.events ?? [])].sort((a, b) => a.at - b.at);
     const speed = shot.speed ?? 1;
-    render = (frame, t) => {
+    let last = 0;
+    render = (frame, real) => {
+      const t = designTime(real);
       while (pending.length && pending[0]!.at <= t) pending.shift()!.run(state.scene);
-      if (frame > 0) state.advance(speed / FPS, (shot.searchSpeed ?? 1) / FPS);
+      // Cars move in real time; the route-search replay is an animation, so it follows the voice.
+      if (frame > 0) state.advance(speed / FPS, (shot.searchSpeed ?? 1) * (t - last));
+      last = t;
       if (wanted) {
         state.draw(ctx, W, H, state.camera(shot.cam, t, W, H));
         if (t >= (shot.hudFrom ?? 0)) hud(ctx, shot, state.scene);
@@ -318,12 +351,12 @@ for (const shot of SHOTS) {
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
       const rect = layoutCharts(1, W, H, 0, 0, scale)[0]!;
-      drawChart(ctx, rect, shot.chart(t), scale, 'mono');
+      drawChart(ctx, rect, shot.chart(designTime(t)), scale, 'mono');
       return canvas;
     };
   } else {
     render = (_frame, t) => {
-      shot.draw(ctx, t, W, H);
+      shot.draw(ctx, designTime(t), W, H);
       return canvas;
     };
   }
